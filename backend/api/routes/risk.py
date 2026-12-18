@@ -1,7 +1,13 @@
 import numpy as np
 from fastapi import APIRouter, HTTPException
 
-from backend.api.schemas import FactorStressRequest, HistoricalReplayRequest, MarketHistoricalReplayRequest, RiskRequest, StressRequest
+from backend.api.schemas import (
+    FactorStressRequest,
+    HistoricalReplayRequest,
+    MarketHistoricalReplayRequest,
+    RiskRequest,
+    StressRequest,
+)
 from backend.risk.drawdown import drawdown_statistics
 from backend.risk.expected_shortfall import expected_shortfall
 from backend.risk.factor_stress import factor_stress
@@ -86,9 +92,9 @@ def historical_stress_from_market(req: MarketHistoricalReplayRequest):
     try:
         from backend.api.routes.data import STATE
         from backend.data.calendar import align_market_prices
+        from backend.data.fx_conversion import usd_to_inr
         from backend.data.preprocessing import close_prices, log_returns
         from backend.data.source_registry import SOURCES
-        from backend.data.fx_conversion import usd_to_inr
 
         if len(req.assets) != len(req.weights):
             raise ValueError("Provide exactly one portfolio weight for each selected asset")
