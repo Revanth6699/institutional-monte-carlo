@@ -42,3 +42,21 @@ def test_student_t_df_calibration():
     rng = np.random.default_rng(1)
     result = estimate_student_t_df(rng.standard_t(6, 1000))
     assert 2 < result["degrees_of_freedom"] < 100
+
+
+def test_outer_calendar_alignment_forward_fills_but_preserves_observation_mask():
+    from backend.data.calendar import align_market_prices
+
+    dates_a = pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-04"], utc=True)
+    dates_b = pd.to_datetime(["2024-01-01", "2024-01-03", "2024-01-04"], utc=True)
+    a = pd.Series([100.0, 101.0, 103.0], index=dates_a, name="A")
+    b = pd.Series([200.0, 202.0, 204.0], index=dates_b, name="B")
+
+    aligned, observed = align_market_prices({"A": a, "B": b})
+
+    assert len(aligned) == 4
+    assert aligned.loc[dates_b[1], "A"] == 101.0
+    assert aligned.loc[dates_a[1], "B"] == 200.0
+    assert not observed.loc[dates_b[1], "A"]
+    assert not observed.loc[dates_a[1], "B"]
+    assert observed.loc[dates_a[2], "A"] and observed.loc[dates_a[2], "B"]
