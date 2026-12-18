@@ -83,7 +83,7 @@ export default function StressTesting() {
         throw new Error('Weights, durations, FX betas and liquidity haircuts must each contain one finite value per selected asset.');
       }
       setFactorResult(await factorStress({
-        returns: marketReturns.historical_returns,
+        returns: marketReturns.historical_simple_returns,
         weights: vector,
         rate_durations: duration,
         fx_betas: beta,
