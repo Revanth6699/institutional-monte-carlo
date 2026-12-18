@@ -18,3 +18,14 @@ def test_usd_to_inr_forward_fills_missing_fx_calendar_observations():
     converted = usd_to_inr(usd, fx)
 
     assert converted.tolist() == [800.0, 880.0, 984.0]
+
+
+def test_usd_to_inr_keeps_only_overlapping_price_and_fx_coverage():
+    dates = pd.date_range("2024-01-01", periods=3)
+    usd = pd.Series([10.0, 11.0, 12.0], index=dates)
+    fx = pd.Series([80.0, 82.0], index=dates[1:])
+
+    converted = usd_to_inr(usd, fx)
+
+    assert pd.isna(converted.iloc[0])
+    assert converted.iloc[1:].tolist() == [880.0, 984.0]
