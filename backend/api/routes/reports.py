@@ -168,7 +168,7 @@ def _build_research_payload(req: ResearchReportRequest):
                     "source": frame.attrs.get("source", "cached local dataset"),
                 }
 
-    from backend.api.routes.models import SURROGATE_STATUS, STATUS
+    from backend.api.routes.models import STATUS, SURROGATE_STATUS
 
     model_status = {
         "regime_hmm": STATUS["hmm"],
