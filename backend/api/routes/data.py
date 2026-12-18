@@ -252,6 +252,7 @@ def market_analytics(assets: list[str] = Query(...), currency: str = "native"):
         "start": str(rets.index.min()),
         "end": str(rets.index.max()),
         "historical_returns": rets.tail(1500).to_numpy().tolist(),
+        "historical_simple_returns": np.expm1(rets.tail(1500)).to_numpy().tolist(),
         "measure": "historical physical-measure estimates",
         "currency": currency,
         "currency_convention": "USD-denominated prices multiplied by INR per USD before return calculation when currency=INR",
