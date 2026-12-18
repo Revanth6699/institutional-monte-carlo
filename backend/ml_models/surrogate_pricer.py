@@ -27,8 +27,18 @@ class Surrogate:
             raise RuntimeError("lightgbm is required")
         lower = np.asarray(lower, float)
         upper = np.asarray(upper, float)
-        if lower.ndim != 1 or upper.shape != lower.shape or np.any(upper <= lower):
-            raise ValueError("Each feature must have a finite lower and upper bound")
+        if (
+            lower.ndim != 1
+            or upper.shape != lower.shape
+            or not np.isfinite(lower).all()
+            or not np.isfinite(upper).all()
+            or np.any(upper <= lower)
+        ):
+            raise ValueError("Each feature must have finite, strictly ordered lower and upper bounds")
+        if not isinstance(n_samples, int) or n_samples < 2:
+            raise ValueError("n_samples must be an integer of at least two")
+        if not 0 < test_size < 1:
+            raise ValueError("test_size must be between zero and one")
         sampler = qmc.LatinHypercube(d=len(lower), seed=self.seed)
         x = qmc.scale(sampler.random(n_samples), lower, upper)
         y = np.asarray(targets_fn(x), float)
@@ -73,6 +83,8 @@ class Surrogate:
         if not self.models:
             raise RuntimeError("Surrogate has not been trained")
         values = np.asarray(x, float).reshape(1, -1)
+        if not np.isfinite(values).all():
+            raise ValueError("Prediction features must be finite")
         if values.shape[1] != self.feature_count:
             raise ValueError("Feature count does not match the trained surrogate")
         frame = pd.DataFrame(values, columns=[f"feature_{i}" for i in range(self.feature_count)])
