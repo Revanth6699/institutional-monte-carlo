@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from backend.data.drift_monitor import drift_report
-from backend.data.preprocessing import log_returns
+from backend.data.preprocessing import log_returns, simple_returns
 from backend.data.synthetic_generator import estimate_student_t_df, generate_synthetic_market
 from backend.data.validation import validate_market_data
 
@@ -72,3 +72,9 @@ def test_provider_missing_values_are_warnings_but_infinities_are_invalid():
     infinite_result = validate_market_data(infinite)
     assert not infinite_result["valid"]
     assert "infinite_values" in infinite_result["issues"]
+
+
+def test_simple_returns_are_converted_from_log_returns_for_pnl():
+    prices = pd.Series([100.0, 110.0, 99.0])
+    result = simple_returns(prices)
+    assert np.allclose(result.to_numpy(), [0.1, -0.1])
