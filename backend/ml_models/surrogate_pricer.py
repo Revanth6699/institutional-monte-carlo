@@ -92,3 +92,43 @@ class Surrogate:
             "inference_latency_ms": elapsed_ms,
             "out_of_distribution": out_of_distribution,
         }
+
+
+def financial_target_matrix(features, option_type="call", confidence_level=0.99):
+    """
+    Generate the three financial targets used by the LHS training job.
+
+    Feature order: spot, strike, option volatility, risk-free rate,
+    maturity in years, portfolio drift, portfolio volatility, capital.
+    The first target is Gaussian parametric portfolio CVaR; Delta and Gamma
+    are Black-Scholes-Merton reference sensitivities.
+    """
+    from scipy.stats import norm
+
+    x = np.asarray(features, dtype=float)
+    if x.ndim != 2 or x.shape[1] != 8 or not np.isfinite(x).all():
+        raise ValueError("Features must be a finite matrix with eight columns")
+    if option_type not in {"call", "put"}:
+        raise ValueError("option_type must be call or put")
+    spot, strike, volatility, rate, maturity, drift, portfolio_vol, capital = x.T
+    if (
+        np.any(spot <= 0)
+        or np.any(strike <= 0)
+        or np.any(volatility <= 0)
+        or np.any(maturity <= 0)
+        or np.any(portfolio_vol < 0)
+        or np.any(capital <= 0)
+        or not 0 < confidence_level < 1
+    ):
+        raise ValueError("Financial feature values are outside their mathematical domains")
+
+    root_t = np.sqrt(maturity)
+    sigma_root_t = volatility * root_t
+    d1 = (np.log(spot / strike) + (rate + 0.5 * volatility**2) * maturity) / sigma_root_t
+    delta = norm.cdf(d1) if option_type == "call" else norm.cdf(d1) - 1.0
+    gamma = norm.pdf(d1) / (spot * sigma_root_t)
+
+    z = norm.ppf(confidence_level)
+    tail_mean = norm.pdf(z) / (1.0 - confidence_level)
+    cvar = capital * (-drift * maturity + portfolio_vol * root_t * tail_mean)
+    return np.column_stack([cvar, delta, gamma])
