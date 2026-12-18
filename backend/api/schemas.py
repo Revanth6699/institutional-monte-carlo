@@ -95,3 +95,11 @@ class HistoricalReplayRequest(StrictModel):
     capital: float = Field(default=1_000_000, gt=0)
     horizon_days: int = Field(default=1, ge=1, le=2520)
     dates: list[str] | None = None
+
+
+class MarketHistoricalReplayRequest(StrictModel):
+    assets: list[str] = Field(min_length=1)
+    weights: list[float] = Field(min_length=1)
+    currency: Literal["native", "INR"] = "native"
+    capital: float = Field(default=1_000_000, gt=0)
+    horizon_days: int = Field(default=1, ge=1, le=2520)
