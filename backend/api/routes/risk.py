@@ -1,7 +1,7 @@
 import numpy as np
 from fastapi import APIRouter, HTTPException
 
-from backend.api.schemas import HistoricalReplayRequest, RiskRequest, StressRequest
+from backend.api.schemas import HistoricalReplayRequest, MarketHistoricalReplayRequest, RiskRequest, StressRequest
 from backend.risk.drawdown import drawdown_statistics
 from backend.risk.expected_shortfall import expected_shortfall
 from backend.risk.portfolio import portfolio_pnl, risk_contributions
@@ -76,5 +76,67 @@ def historical_stress(req: HistoricalReplayRequest):
             req.horizon_days,
             req.dates,
         )
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/stress/historical/from-market")
+def historical_stress_from_market(req: MarketHistoricalReplayRequest):
+    try:
+        from backend.api.routes.data import STATE
+        from backend.data.calendar import align_market_prices
+        from backend.data.preprocessing import close_prices, log_returns
+        from backend.data.source_registry import SOURCES
+        from backend.data.fx_conversion import usd_to_inr
+
+        if len(req.assets) != len(req.weights):
+            raise ValueError("Provide exactly one portfolio weight for each selected asset")
+        if len(set(req.assets)) != len(req.assets):
+            raise ValueError("Selected assets must be unique")
+        if any(asset not in SOURCES for asset in req.assets):
+            raise ValueError("Unknown asset in the selected market universe")
+        if any(SOURCES[asset].kind in {"yield", "fx"} for asset in req.assets):
+            raise ValueError("Select price assets only; yields and FX are supporting series")
+        currencies = {SOURCES[asset].currency for asset in req.assets}
+        if req.currency == "native" and len(currencies) > 1:
+            raise ValueError("Native-currency assets differ; select INR for cross-currency replay")
+
+        price_series = {}
+        dataset_types = set()
+        for asset in req.assets:
+            frame = STATE.get(asset)
+            if frame is None or "Close" not in frame:
+                raise ValueError(f"Market data for {asset} has not been ingested")
+            series = close_prices(frame).rename(asset)
+            dataset_types.add(frame.attrs.get("dataset_type", "historical"))
+            if req.currency == "INR" and SOURCES[asset].currency == "USD":
+                fx_frame = STATE.get("USDINR")
+                if fx_frame is None or "Close" not in fx_frame:
+                    raise ValueError("Ingest USD/INR before converting USD assets to INR")
+                dataset_types.add(fx_frame.attrs.get("dataset_type", "historical"))
+                series = usd_to_inr(series, close_prices(fx_frame))
+            price_series[asset] = series
+
+        if len(dataset_types) > 1:
+            raise ValueError("Historical and synthetic datasets cannot be mixed in one replay")
+        aligned, availability = align_market_prices(price_series)
+        returns = log_returns(aligned).dropna()
+        if len(returns) < req.horizon_days:
+            raise ValueError("Insufficient synchronized market observations for the selected replay horizon")
+        result = historical_replay(
+            returns.to_numpy(),
+            req.weights,
+            req.capital,
+            req.horizon_days,
+            dates=[str(value) for value in returns.index],
+        )
+        result["assets"] = req.assets
+        result["currency"] = req.currency
+        result["calendar_convention"] = "outer_join_forward_fill_with_observation_mask"
+        result["observed_rows_by_asset"] = availability.sum().astype(int).to_dict()
+        result["forward_filled_rows_by_asset"] = (len(availability) - availability.sum()).astype(int).to_dict()
+        result["return_start"] = str(returns.index.min())
+        result["return_end"] = str(returns.index.max())
+        return result
     except Exception as e:
         raise HTTPException(400, str(e))
