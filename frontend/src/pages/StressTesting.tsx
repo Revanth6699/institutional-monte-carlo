@@ -89,7 +89,7 @@ export default function StressTesting() {
         fx_betas: beta,
         liquidity_haircuts: haircut,
         rate_shock_bps: Number(rateShock),
-        fx_shock_pct: Number(fxShock),
+        fx_shock_decimal: Number(fxShock),
         volatility_multiplier: Number(volatilityMultiplier),
         correlation_multiplier: Number(correlationMultiplier),
         capital: Number(capital),
