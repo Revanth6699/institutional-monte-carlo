@@ -18,8 +18,16 @@ from backend.ml_models.surrogate_pricer import Surrogate, financial_target_matri
 from backend.ml_models.vol_garch import fit_garch
 
 router = APIRouter(prefix="/models", tags=["models"])
+HMM_PATH = settings.artifact_dir / "models" / "regime_hmm.joblib"
 HMM = RegimeHMM()
 STATUS = {"hmm": {"fitted": False}}
+if HMM_PATH.exists():
+    try:
+        HMM = joblib.load(HMM_PATH)
+        STATUS["hmm"] = HMM.status()
+    except Exception:
+        HMM = RegimeHMM()
+        STATUS["hmm"] = {"fitted": False, "restore_error": "Saved HMM artifact could not be loaded"}
 
 SURROGATE_PATH = settings.artifact_dir / "models" / "financial_surrogate.joblib"
 SURROGATE = Surrogate()
@@ -42,6 +50,8 @@ if SURROGATE_PATH.exists():
 def fit_regime(req: HMMRequest):
     try:
         STATUS["hmm"] = HMM.fit(req.returns)
+        HMM_PATH.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(HMM, HMM_PATH)
         return STATUS["hmm"]
     except Exception as e:
         raise HTTPException(400, str(e))
