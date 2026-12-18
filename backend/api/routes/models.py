@@ -1,3 +1,5 @@
+from typing import Any
+
 import joblib
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -21,7 +23,7 @@ STATUS = {"hmm": {"fitted": False}}
 
 SURROGATE_PATH = settings.artifact_dir / "models" / "financial_surrogate.joblib"
 SURROGATE = Surrogate()
-SURROGATE_STATUS = {"fitted": False}
+SURROGATE_STATUS: dict[str, Any] = {"fitted": False}
 if SURROGATE_PATH.exists():
     try:
         SURROGATE = joblib.load(SURROGATE_PATH)
