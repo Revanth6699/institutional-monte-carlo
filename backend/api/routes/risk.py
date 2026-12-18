@@ -163,7 +163,7 @@ def multi_factor_stress(req: FactorStressRequest):
             req.fx_betas,
             req.liquidity_haircuts,
             req.rate_shock_bps,
-            req.fx_shock_pct,
+            req.fx_shock_decimal,
             req.volatility_multiplier,
             req.correlation_multiplier,
             req.capital,
