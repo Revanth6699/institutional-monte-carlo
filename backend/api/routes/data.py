@@ -91,9 +91,7 @@ def _persist_collection():
             "assets": list(price_frames),
         }
         serialize_parquet(prices, processed / f"market_data{suffix}.parquet", meta)
-        valuation_prices, availability = align_market_prices(
-            {key: prices[key] for key in prices.columns}
-        )
+        valuation_prices, availability = align_market_prices({key: prices[key] for key in prices.columns})
         returns = log_returns(valuation_prices)
         serialize_parquet(
             returns,
@@ -281,7 +279,11 @@ def market_series(asset_id: str, limit: int = 500):
     frame = STATE.get(asset_id)
     if frame is None:
         raise HTTPException(404, "Asset has not been ingested")
-    column = "Close" if "Close" in frame else ("ValueDecimal" if "ValueDecimal" in frame else ("Value" if "Value" in frame else None))
+    column = (
+        "Close"
+        if "Close" in frame
+        else ("ValueDecimal" if "ValueDecimal" in frame else ("Value" if "Value" in frame else None))
+    )
     if column is None:
         raise HTTPException(422, "No displayable price or yield column")
     series = frame[column].dropna().tail(min(max(limit, 1), 2000))
