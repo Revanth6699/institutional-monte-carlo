@@ -6,8 +6,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict
 
-from backend.api.schemas import ResearchReportRequest
 from backend.api.routes.data import STATE
+from backend.api.schemas import ResearchReportRequest
 from backend.config.settings import settings
 from backend.data.calendar import align_market_prices
 from backend.data.preprocessing import close_prices, log_returns
