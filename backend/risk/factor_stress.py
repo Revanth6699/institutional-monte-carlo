@@ -53,8 +53,8 @@ def factor_stress(
         raise ValueError("Confidence level must be between 0.5 and 1")
 
     rate_shock = rate_shock_bps / 10_000.0
-    rate_pnl = -capital * float(np.dot(w * duration, rate_shock))
-    fx_pnl = capital * float(np.dot(w * fx_beta, fx_shock_pct))
+    rate_pnl = -capital * float(np.sum(w * duration) * rate_shock)
+    fx_pnl = capital * float(np.sum(w * fx_beta) * fx_shock_pct)
     liquidity_pnl = -capital * float(np.dot(w, liquidity))
     factor_pnl = rate_pnl + fx_pnl + liquidity_pnl
 
