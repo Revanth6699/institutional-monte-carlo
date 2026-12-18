@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import overload
-
 import numpy as np
 import pandas as pd
 
@@ -11,14 +9,6 @@ def close_prices(frame: pd.DataFrame) -> pd.Series:
         raise ValueError("Close column is required")
     s = pd.to_numeric(frame["Close"], errors="coerce")
     return s.where(s > 0)
-
-
-@overload
-def log_returns(prices: pd.DataFrame) -> pd.DataFrame: ...
-
-
-@overload
-def log_returns(prices: pd.Series) -> pd.Series: ...
 
 
 def log_returns(prices: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Series:
