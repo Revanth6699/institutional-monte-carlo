@@ -2,7 +2,6 @@ import time
 from importlib.util import find_spec
 
 import pytest
-
 from backend.api.main import app
 from fastapi.testclient import TestClient
 
