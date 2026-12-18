@@ -12,8 +12,8 @@ def validate_market_data(frame: pd.DataFrame) -> dict:
     numeric = frame.select_dtypes(include=[np.number])
     if numeric.isna().any().any():
         warnings.append("missing_values_present")
-    if (~np.isfinite(numeric.to_numpy())).any():
-        issues.append("non_finite_values")
+    if np.isinf(numeric.to_numpy(dtype=float)).any():
+        issues.append("infinite_values")
     if "Close" in frame:
         close = frame["Close"].dropna()
         if (close <= 0).any():
