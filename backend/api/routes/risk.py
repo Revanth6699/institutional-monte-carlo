@@ -72,7 +72,6 @@ def backtest(req: RiskRequest):
         raise HTTPException(400, str(e))
 
 
-
 @router.post("/stress/historical")
 def historical_stress(req: HistoricalReplayRequest):
     try:
