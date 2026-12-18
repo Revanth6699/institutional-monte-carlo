@@ -18,3 +18,8 @@ NIFTY 50 is a price index unless a total-return series is explicitly selected; t
 - USD/INR Stooq CSV fallback: https://stooq.com/q/d/l/?s=usdinr&i=d
 
 The source registry is the executable source of truth for the endpoints used by the loader.
+
+
+## Multi-market calendar treatment
+
+The synchronized valuation panel is built by outer-joining the configured provider date indexes and forward-filling each asset across dates on which that provider has no observation. The backend also persists a per-asset observation-availability mask, so a carried-forward value is distinguishable from a fresh provider observation. FX conversion forward-fills INR per USD across nonmatching market dates before converting USD-denominated prices. The synchronized return matrix therefore uses the common valuation calendar; a market-closed asset can contribute a zero return on a date when another market is open. Raw per-asset provider observations remain preserved separately.
