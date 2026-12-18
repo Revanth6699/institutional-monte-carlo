@@ -103,6 +103,7 @@ def factor_stress(
         "stressed_covariance": stressed_covariance.tolist(),
         "stressed_portfolio_volatility": portfolio_volatility,
         "stressed_parametric_cvar": float(stressed_cvar),
+        "stressed_parametric_cvar_after_deterministic_factors": float(stressed_cvar - factor_pnl),
         "exposure_conventions": {
             "rate_duration": "positive modified-duration sensitivity; yield rise reduces asset value",
             "fx_beta": "asset return sensitivity to a positive FX decimal return",
