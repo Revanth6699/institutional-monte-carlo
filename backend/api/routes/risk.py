@@ -134,8 +134,9 @@ def historical_stress_from_market(req: MarketHistoricalReplayRequest):
         returns = log_returns(aligned).dropna()
         if len(returns) < req.horizon_days:
             raise ValueError("Insufficient synchronized market observations for the selected replay horizon")
+        simple_return_matrix = np.expm1(returns.to_numpy())
         result = historical_replay(
-            returns.to_numpy(),
+            simple_return_matrix,
             req.weights,
             req.capital,
             req.horizon_days,
