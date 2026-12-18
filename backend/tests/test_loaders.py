@@ -17,7 +17,6 @@ def test_yahoo_daily_bars_use_exchange_local_calendar_date():
     import json
 
     import pandas as pd
-
     from backend.data.loaders import _yahoo_chart
 
     timestamps = [
