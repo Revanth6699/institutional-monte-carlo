@@ -45,3 +45,32 @@ def test_historical_stress_replay_uses_ingested_market_data():
     assert result["assets"] == ["NIFTY50", "SP500"]
     assert result["scenarios"] == 85
     assert result["currency"] == "INR"
+
+
+def test_research_report_is_assembled_from_ingested_market_data():
+    dates = pd.bdate_range("2023-01-02", periods=90, tz="UTC")
+    STATE["NIFTY50"] = pd.DataFrame({"Close": np.linspace(15000, 16500, len(dates))}, index=dates)
+    STATE["SP500"] = pd.DataFrame({"Close": np.linspace(4000, 4400, len(dates))}, index=dates)
+    STATE["USDINR"] = pd.DataFrame({"Close": np.linspace(80, 83, len(dates))}, index=dates)
+    for key in ("NIFTY50", "SP500", "USDINR"):
+        STATE[key].attrs["dataset_type"] = "historical"
+
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/reports/research",
+        json={
+            "assets": ["NIFTY50", "SP500"],
+            "weights": [0.5, 0.5],
+            "currency": "INR",
+            "capital": 1_000_000,
+            "horizon_days": 5,
+            "format": "json",
+        },
+    )
+
+    assert response.status_code == 200
+    report = response.json()
+    assert report["report_type"] == "institutional_monte_carlo_research_report"
+    assert "calibration" in report
+    assert "portfolio_risk" in report
+    assert "historical_stress_replay" in report
