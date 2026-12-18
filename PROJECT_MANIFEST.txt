@@ -1,4 +1,5 @@
 .env.example
+.github/workflows/ci.yml
 .gitignore
 BUILD_VERIFICATION.md
 Dockerfile
@@ -23,19 +24,6 @@ backend/artifacts/figures/.gitkeep
 backend/artifacts/models/.gitkeep
 backend/artifacts/reports/.gitkeep
 backend/artifacts/simulations/.gitkeep
-backend/artifacts/simulations/050aa203-60fa-4ff8-a235-e5f102f7197e.json
-backend/artifacts/simulations/2c519b66-fbb8-4917-b61a-a9166d5be685.json
-backend/artifacts/simulations/368355e6-148c-4e40-9d92-3665277aa9dd.json
-backend/artifacts/simulations/594e619c-25ce-4507-9e90-e10e1fc8ad2e.json
-backend/artifacts/simulations/6de94ca6-56e8-4bf6-92a2-1e1ca73570b7.json
-backend/artifacts/simulations/7fc280af-c6a5-4b3e-bbb2-7e4e7c6f65e6.json
-backend/artifacts/simulations/84fbdac6-f0ea-479d-9f17-cf92e38a6967.json
-backend/artifacts/simulations/883fc2dd-3860-49a0-9ce0-a4d76e6a05df.json
-backend/artifacts/simulations/8b8a8eb6-2926-4c5b-9a19-f0cb47f540a7.json
-backend/artifacts/simulations/8df9ea49-07d1-42ce-a59e-0b5949c880b9.json
-backend/artifacts/simulations/b3920f27-cb8c-41d5-8bf8-7aca7f136bf2.json
-backend/artifacts/simulations/bc14901c-5648-4e6d-b413-63ec9581c385.json
-backend/artifacts/simulations/f6e5b618-0ec6-4c53-9559-0674c6a3063b.json
 backend/config/model_config.yaml
 backend/config/settings.py
 backend/data/__init__.py
@@ -77,6 +65,7 @@ backend/risk/__init__.py
 backend/risk/backtesting.py
 backend/risk/drawdown.py
 backend/risk/expected_shortfall.py
+backend/risk/factor_stress.py
 backend/risk/portfolio.py
 backend/risk/risk_attribution.py
 backend/risk/stress_testing.py
@@ -121,6 +110,7 @@ frontend/Dockerfile
 frontend/eslint.config.js
 frontend/index.html
 frontend/nginx.conf
+frontend/package-lock.json
 frontend/package.json
 frontend/postcss.config.js
 frontend/public/.gitkeep
@@ -129,6 +119,7 @@ frontend/src/api/client.ts
 frontend/src/api/data.ts
 frontend/src/api/models.ts
 frontend/src/api/pricing.ts
+frontend/src/api/reports.ts
 frontend/src/api/risk.ts
 frontend/src/api/simulations.ts
 frontend/src/api/telemetry.ts
@@ -159,4 +150,6 @@ frontend/src/vite-env.d.ts
 frontend/tailwind.config.js
 frontend/tsconfig.json
 frontend/vite.config.ts
+mypy.ini
 reports/.gitkeep
+ruff-report.txt
