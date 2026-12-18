@@ -1,12 +1,12 @@
 import numpy as np
 from fastapi import APIRouter, HTTPException
 
-from backend.api.schemas import RiskRequest, StressRequest
+from backend.api.schemas import HistoricalReplayRequest, RiskRequest, StressRequest
 from backend.risk.drawdown import drawdown_statistics
 from backend.risk.expected_shortfall import expected_shortfall
 from backend.risk.portfolio import portfolio_pnl, risk_contributions
 from backend.risk.risk_attribution import full_risk_attribution
-from backend.risk.stress_testing import apply_shocks
+from backend.risk.stress_testing import apply_shocks, historical_replay
 from backend.risk.var import historical_var, parametric_var
 
 router = APIRouter(prefix="/risk", tags=["risk"])
@@ -61,5 +61,20 @@ def backtest(req: RiskRequest):
 
     try:
         return rolling_historical_var_backtest(req.returns, req.weights, 0.99, 250)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+
+@router.post("/stress/historical")
+def historical_stress(req: HistoricalReplayRequest):
+    try:
+        return historical_replay(
+            req.returns,
+            req.weights,
+            req.capital,
+            req.horizon_days,
+            req.dates,
+        )
     except Exception as e:
         raise HTTPException(400, str(e))
