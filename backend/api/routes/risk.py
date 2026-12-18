@@ -3,8 +3,8 @@ from fastapi import APIRouter, HTTPException
 
 from backend.api.schemas import FactorStressRequest, HistoricalReplayRequest, MarketHistoricalReplayRequest, RiskRequest, StressRequest
 from backend.risk.drawdown import drawdown_statistics
-from backend.risk.factor_stress import factor_stress
 from backend.risk.expected_shortfall import expected_shortfall
+from backend.risk.factor_stress import factor_stress
 from backend.risk.portfolio import portfolio_pnl, risk_contributions
 from backend.risk.risk_attribution import full_risk_attribution
 from backend.risk.stress_testing import apply_shocks, historical_replay
