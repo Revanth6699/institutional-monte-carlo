@@ -14,11 +14,11 @@ def close_prices(frame: pd.DataFrame) -> pd.Series:
 
 
 @overload
-def log_returns(prices: pd.Series) -> pd.Series: ...
+def log_returns(prices: pd.DataFrame) -> pd.DataFrame: ...
 
 
 @overload
-def log_returns(prices: pd.DataFrame) -> pd.DataFrame: ...
+def log_returns(prices: pd.Series) -> pd.Series: ...
 
 
 def log_returns(prices: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Series:
