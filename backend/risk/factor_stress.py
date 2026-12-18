@@ -11,7 +11,7 @@ def factor_stress(
     fx_betas,
     liquidity_haircuts,
     rate_shock_bps,
-    fx_shock_pct,
+    fx_shock_decimal,
     volatility_multiplier,
     correlation_multiplier,
     capital=1_000_000,
@@ -43,7 +43,7 @@ def factor_stress(
         raise ValueError("Liquidity haircuts must be between zero and one")
     if not np.isfinite(capital) or capital <= 0:
         raise ValueError("Capital must be positive and finite")
-    if not np.isfinite(rate_shock_bps) or not np.isfinite(fx_shock_pct):
+    if not np.isfinite(rate_shock_bps) or not np.isfinite(fx_shock_decimal):
         raise ValueError("Rate and FX shocks must be finite")
     if not np.isfinite(volatility_multiplier) or volatility_multiplier <= 0:
         raise ValueError("Volatility multiplier must be positive and finite")
@@ -54,7 +54,7 @@ def factor_stress(
 
     rate_shock = rate_shock_bps / 10_000.0
     rate_pnl = -capital * float(np.sum(w * duration) * rate_shock)
-    fx_pnl = capital * float(np.sum(w * fx_beta) * fx_shock_pct)
+    fx_pnl = capital * float(np.sum(w * fx_beta) * fx_shock_decimal)
     liquidity_pnl = -capital * float(np.dot(w, liquidity))
     factor_pnl = rate_pnl + fx_pnl + liquidity_pnl
 
@@ -87,7 +87,7 @@ def factor_stress(
         "capital": float(capital),
         "rate_shock_bps": float(rate_shock_bps),
         "rate_pnl": rate_pnl,
-        "fx_shock_pct": float(fx_shock_pct),
+        "fx_shock_decimal": float(fx_shock_decimal),
         "fx_pnl": fx_pnl,
         "liquidity_pnl": liquidity_pnl,
         "total_deterministic_factor_pnl": factor_pnl,
