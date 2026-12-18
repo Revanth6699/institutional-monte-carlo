@@ -1,8 +1,9 @@
 import numpy as np
 from fastapi import APIRouter, HTTPException
 
-from backend.api.schemas import HistoricalReplayRequest, MarketHistoricalReplayRequest, RiskRequest, StressRequest
+from backend.api.schemas import FactorStressRequest, HistoricalReplayRequest, MarketHistoricalReplayRequest, RiskRequest, StressRequest
 from backend.risk.drawdown import drawdown_statistics
+from backend.risk.factor_stress import factor_stress
 from backend.risk.expected_shortfall import expected_shortfall
 from backend.risk.portfolio import portfolio_pnl, risk_contributions
 from backend.risk.risk_attribution import full_risk_attribution
@@ -138,5 +139,25 @@ def historical_stress_from_market(req: MarketHistoricalReplayRequest):
         result["return_start"] = str(returns.index.min())
         result["return_end"] = str(returns.index.max())
         return result
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/stress/factors")
+def multi_factor_stress(req: FactorStressRequest):
+    try:
+        return factor_stress(
+            req.returns,
+            req.weights,
+            req.rate_durations,
+            req.fx_betas,
+            req.liquidity_haircuts,
+            req.rate_shock_bps,
+            req.fx_shock_pct,
+            req.volatility_multiplier,
+            req.correlation_multiplier,
+            req.capital,
+            req.confidence_level,
+        )
     except Exception as e:
         raise HTTPException(400, str(e))
