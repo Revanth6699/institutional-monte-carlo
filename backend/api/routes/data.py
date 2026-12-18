@@ -91,12 +91,14 @@ def _persist_collection():
             "assets": list(price_frames),
         }
         serialize_parquet(prices, processed / f"market_data{suffix}.parquet", meta)
-        returns = log_returns(prices)
-        serialize_parquet(
-            returns, processed / f"returns{suffix}.parquet", meta | {"kind": "valid_consecutive_log_returns"}
-        )
         valuation_prices, availability = align_market_prices(
             {key: prices[key] for key in prices.columns}
+        )
+        returns = log_returns(valuation_prices)
+        serialize_parquet(
+            returns,
+            processed / f"returns{suffix}.parquet",
+            meta | {"kind": "common_calendar_log_returns_with_forward_fill"},
         )
         aligned = valuation_prices.copy()
         for key in prices.columns:
