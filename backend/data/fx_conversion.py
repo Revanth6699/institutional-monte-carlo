@@ -12,8 +12,8 @@ def usd_to_inr(prices_usd: pd.Series, usdinr: pd.Series) -> pd.Series:
         join="outer",
     ).sort_index()
     aligned_fx = combined["fx"].ffill().reindex(prices_usd.index)
-    if aligned_fx.isna().any():
-        raise ValueError("FX series does not cover the beginning of all price observations")
+    # Preserve missing FX coverage as missing prices; the common-calendar
+    # alignment will begin at the first date on which both series are covered.
     # Yahoo INR=X is quoted as INR per USD.
     converted = prices_usd * aligned_fx
     converted.name = prices_usd.name
