@@ -1,5 +1,6 @@
 import json
 from typing import Any, Literal
+from uuid import UUID
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -29,6 +30,10 @@ class ReportRequest(BaseModel):
 def _simulation_summary(simulation_id: str | None):
     if not simulation_id:
         return {"included": False}
+    try:
+        UUID(simulation_id)
+    except ValueError as exc:
+        raise ValueError("simulation_id must be a valid simulation UUID") from exc
     path = settings.artifact_dir / "simulations" / f"{simulation_id}.json"
     if not path.exists():
         raise ValueError(f"Completed simulation artifact {simulation_id} was not found")
