@@ -10,3 +10,6 @@
 - Monte Carlo standard errors use sample standard deviation divided by square root of path count.
 - Brownian-bridge barrier correction assumes lognormal diffusion between monitoring points; it is not applicable to jump paths.
 - Numba and Python/NumPy results may differ across hardware or library versions; deterministic seeds are guaranteed within a fixed execution configuration.
+
+
+- Model calibration and volatility estimation use synchronized log returns. Portfolio PnL, rolling historical replay and factor-stress covariance use simple returns obtained as `expm1(log_return)`; log returns are never compounded as if they were simple returns.
