@@ -44,17 +44,17 @@ Frontend: http://localhost:8080 · Backend: http://localhost:8000
 
 ## Data
 
-Open Market Data and ingest a configured asset. Data downloads are provider-dependent. Local CSV files can be imported from the Market Data page. The raw response and normalized Parquet data are retained locally. FRED DGS10 is stored as published percent and separately converted to decimal. Synthetic data generation is an explicit Python function and is never silently mixed with historical data.
+Open Market Data and use **Download all configured market data** to ingest NIFTY 50, FRED DGS10, S&P 500, Gold Futures and USD/INR. Individual downloads and local CSV imports are also available. Raw provider responses and normalized Parquet data are retained locally. FRED DGS10 is stored in published percentage points and as a decimal-valued series. Cross-market prices are outer-joined and forward-filled on a common valuation calendar with an observation-availability mask; USD/INR is forward-filled before currency conversion. Synthetic data generation is explicit and is never silently mixed with historical data.
 
 ## Implemented quantitative components
 
 - Market source registry, retrying downloads, raw preservation, validation, log returns, FX conversion, Parquet serialization, calendar alignment and drift monitoring.
 - Correlated multi-asset GBM, Merton jump diffusion, Politis–Romano stationary bootstrap, multivariate Student-t synthetic generator, Ledoit–Wolf covariance, EWMA covariance and Higham-style PSD correlation projection.
 - Antithetic normal generation, pilot-sample control variates and deterministic chunk random streams.
-- Three-state Gaussian HMM (hmmlearn), GARCH(1,1) (arch), Gaussian/Student-t copula estimation and LightGBM Latin-hypercube surrogate training interface.
+- Three-state Gaussian HMM (hmmlearn), GARCH(1,1) (arch), Gaussian/Student-t copula estimation and a persistent LightGBM Latin-hypercube training API for portfolio CVaR and Black–Scholes–Merton Delta/Gamma, with independent validation metrics and inference latency.
 - Black–Scholes–Merton, Greeks, European Monte Carlo validation, arithmetic Asian and barrier Monte Carlo pricing.
-- Historical/parametric VaR, Expected Shortfall, drawdown, component volatility attribution, Kupiec/Christoffersen tests and hypothetical stress shocks.
-- Thread-pool simulation jobs, REST API, JSON telemetry, React pages and PDF/CSV/JSON report export.
+- Historical/parametric VaR, Expected Shortfall, drawdown, component volatility attribution, Kupiec/Christoffersen tests, rolling historical stress replay, and explicit rate/FX/volatility/correlation/liquidity factor stress.
+- Thread-pool simulation jobs, REST API, JSON telemetry, React workflows connected to ingested market data, and automatically assembled PDF/CSV/JSON research reports.
 
 ## Mathematical and data limitations
 
