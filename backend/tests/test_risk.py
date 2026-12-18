@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from backend.risk.drawdown import drawdown_statistics
 from backend.risk.expected_shortfall import expected_shortfall
 
@@ -24,8 +25,6 @@ def test_rolling_historical_replay_compounds_asset_returns():
 
 def test_historical_replay_rejects_invalid_dimensions_and_returns():
     from backend.risk.stress_testing import historical_replay
-
-    import pytest
 
     with pytest.raises(ValueError):
         historical_replay([[0.01, 0.02], [0.03, 0.04]], [1.0])
