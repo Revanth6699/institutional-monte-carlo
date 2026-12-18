@@ -123,3 +123,17 @@ class ResearchReportRequest(StrictModel):
     horizon_days: int = Field(default=1, ge=1, le=2520)
     simulation_id: str | None = None
     format: Literal["pdf", "csv", "json"] = "pdf"
+
+
+class FactorStressRequest(StrictModel):
+    returns: list[list[float]] = Field(min_length=2)
+    weights: list[float] = Field(min_length=1)
+    rate_durations: list[float] = Field(min_length=1)
+    fx_betas: list[float] = Field(min_length=1)
+    liquidity_haircuts: list[float] = Field(min_length=1)
+    rate_shock_bps: float
+    fx_shock_pct: float
+    volatility_multiplier: float = Field(default=1.0, gt=0)
+    correlation_multiplier: float = Field(default=1.0, gt=0)
+    capital: float = Field(default=1_000_000, gt=0)
+    confidence_level: float = Field(default=0.99, gt=0.5, lt=1)
