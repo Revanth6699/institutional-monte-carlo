@@ -95,7 +95,7 @@ def test_multi_factor_stress_api():
             "fx_betas": [1.0, 0.0],
             "liquidity_haircuts": [0.01, 0.02],
             "rate_shock_bps": 100.0,
-            "fx_shock_pct": 0.02,
+            "fx_shock_decimal": 0.02,
             "volatility_multiplier": 1.5,
             "correlation_multiplier": 1.25,
             "capital": 1_000_000,
