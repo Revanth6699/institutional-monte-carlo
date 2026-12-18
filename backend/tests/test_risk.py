@@ -31,3 +31,34 @@ def test_historical_replay_rejects_invalid_dimensions_and_returns():
         historical_replay([[0.01, 0.02], [0.03, 0.04]], [1.0])
     with pytest.raises(ValueError):
         historical_replay([[0.01], [-1.0]], [1.0])
+
+
+def test_multi_factor_stress_applies_rate_fx_liquidity_volatility_and_correlation():
+    from backend.risk.factor_stress import factor_stress
+
+    returns = [
+        [0.01, -0.005],
+        [-0.02, 0.012],
+        [0.006, 0.009],
+        [-0.004, -0.008],
+        [0.012, 0.003],
+    ]
+    result = factor_stress(
+        returns,
+        [0.5, 0.5],
+        [5.0, 2.0],
+        [1.0, 0.0],
+        [0.01, 0.02],
+        100.0,
+        0.02,
+        1.5,
+        1.25,
+        1_000_000,
+    )
+
+    assert np.isclose(result["rate_pnl"], -35_000.0)
+    assert np.isclose(result["fx_pnl"], 10_000.0)
+    assert np.isclose(result["liquidity_pnl"], -15_000.0)
+    assert np.isclose(result["total_deterministic_factor_pnl"], -40_000.0)
+    assert min(result["stressed_correlation_eigenvalues"]) >= -1e-8
+    assert result["stressed_parametric_cvar"] > 0
