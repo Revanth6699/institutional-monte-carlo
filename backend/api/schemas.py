@@ -103,3 +103,13 @@ class MarketHistoricalReplayRequest(StrictModel):
     currency: Literal["native", "INR"] = "native"
     capital: float = Field(default=1_000_000, gt=0)
     horizon_days: int = Field(default=1, ge=1, le=2520)
+
+
+class SurrogateTrainingRequest(StrictModel):
+    lower_bounds: list[float] = Field(min_length=8, max_length=8)
+    upper_bounds: list[float] = Field(min_length=8, max_length=8)
+    n_samples: int = Field(default=25_000, ge=500, le=25_000)
+    test_size: float = Field(default=0.2, gt=0, lt=0.5)
+    seed: int = 42
+    option_type: Literal["call", "put"] = "call"
+    confidence_level: float = Field(default=0.99, gt=0.5, lt=1)
