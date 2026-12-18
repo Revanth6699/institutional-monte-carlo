@@ -65,3 +65,8 @@ def serialize_parquet(frame: pd.DataFrame, path, metadata: dict | None = None) -
         import json
 
         Path(str(path) + ".metadata.json").write_text(json.dumps(metadata, indent=2, default=str))
+
+
+def simple_returns(prices: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Series:
+    """Compute simple returns from the same valid consecutive price observations."""
+    return np.expm1(log_returns(prices))
