@@ -12,55 +12,102 @@ import requests
 from .source_registry import SOURCES
 
 
-def _get(url: str, timeout: float=25.0, attempts: int=3) -> bytes:
-    last=None
+def _get(url: str, timeout: float = 25.0, attempts: int = 3) -> bytes:
+    last = None
     for i in range(attempts):
         try:
-            r=requests.get(url,timeout=timeout,headers={"User-Agent":"institutional-monte-carlo/1.0"})
+            r = requests.get(url, timeout=timeout, headers={"User-Agent": "institutional-monte-carlo/1.0"})
             r.raise_for_status()
-            if not r.content: raise ValueError("Provider returned an empty response")
+            if not r.content:
+                raise ValueError("Provider returned an empty response")
             return r.content
         except Exception as exc:
-            last=exc
-            if i+1<attempts: time.sleep(0.5*(2**i))
+            last = exc
+            if i + 1 < attempts:
+                time.sleep(0.5 * (2**i))
     raise RuntimeError(f"Download failed after {attempts} attempts: {last}")
 
-def _yahoo_chart(payload: bytes) -> pd.DataFrame:
-    obj=json.loads(payload); result=obj["chart"]["result"][0]
-    q=result["indicators"]["quote"][0]
-    frame=pd.DataFrame(q,index=pd.to_datetime(result["timestamp"],unit="s",utc=True))
-    frame.index.name="Date"
-    adj=result.get("indicators",{}).get("adjclose",[{}])[0].get("adjclose")
-    if adj is not None: frame["adjclose"]=adj
-    return frame.rename(columns={"open":"Open","high":"High","low":"Low","close":"Close","volume":"Volume","adjclose":"Adj Close"})
 
-def load_asset(asset_id: str, output_dir: Path, local_csv: Path|None=None, timeout: float=25.0) -> tuple[pd.DataFrame,dict]:
-    if asset_id not in SOURCES: raise KeyError(f"Unknown asset: {asset_id}")
-    source=SOURCES[asset_id]; output_dir=Path(output_dir); output_dir.mkdir(parents=True,exist_ok=True)
+def _yahoo_chart(payload: bytes) -> pd.DataFrame:
+    obj = json.loads(payload)
+    result = obj["chart"]["result"][0]
+    q = result["indicators"]["quote"][0]
+    frame = pd.DataFrame(q, index=pd.to_datetime(result["timestamp"], unit="s", utc=True))
+    frame.index.name = "Date"
+    adj = result.get("indicators", {}).get("adjclose", [{}])[0].get("adjclose")
+    if adj is not None:
+        frame["adjclose"] = adj
+    return frame.rename(
+        columns={
+            "open": "Open",
+            "high": "High",
+            "low": "Low",
+            "close": "Close",
+            "volume": "Volume",
+            "adjclose": "Adj Close",
+        }
+    )
+
+
+def load_asset(
+    asset_id: str, output_dir: Path, local_csv: Path | None = None, timeout: float = 25.0
+) -> tuple[pd.DataFrame, dict]:
+    if asset_id not in SOURCES:
+        raise KeyError(f"Unknown asset: {asset_id}")
+    source = SOURCES[asset_id]
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
     if local_csv:
-        raw=Path(local_csv).read_bytes(); frame=pd.read_csv(io.BytesIO(raw),parse_dates=[0]); frame=frame.rename(columns={c:c.title() for c in frame.columns})
-        provenance="local_csv"
+        raw = Path(local_csv).read_bytes()
+        frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
+        frame = frame.rename(columns={c: c.title() for c in frame.columns})
+        provenance = "local_csv"
     else:
         try:
-            raw=_get(source.primary_url,timeout)
-            used_url=source.primary_url
+            raw = _get(source.primary_url, timeout)
+            used_url = source.primary_url
         except Exception:
-            if not source.fallback_url: raise
-            raw=_get(source.fallback_url,timeout)
-            used_url=source.fallback_url
-        if source.kind=="yield":
-            frame=pd.read_csv(io.BytesIO(raw),na_values="."); frame=frame.rename(columns={frame.columns[0]:"Date",frame.columns[1]:"Value"}); frame["ValueDecimal"]=pd.to_numeric(frame["Value"],errors="coerce")/100
-        elif b'"chart"' in raw[:100] or b'chart' in raw[:300]: frame=_yahoo_chart(raw)
-        else: frame=pd.read_csv(io.BytesIO(raw),parse_dates=[0])
-        provenance=used_url
-    if "Date" in frame.columns: frame=frame.set_index("Date")
-    frame.index=pd.to_datetime(frame.index,utc=True,errors="coerce")
-    invalid_timestamp_rows=int(frame.index.isna().sum())
-    frame=frame.loc[~frame.index.isna()].sort_index()
-    for c in frame.columns: frame[c]=pd.to_numeric(frame[c],errors="coerce")
-    if source.kind!="yield" and "Close" not in frame: raise ValueError("Downloaded file has no Close column")
-    metadata={"asset":asset_id,"name":source.name,"currency":source.currency,"source":provenance,"retrieved_at":datetime.now(timezone.utc).isoformat(),"rows":len(frame),"start":str(frame.index.min()) if len(frame) else None,"end":str(frame.index.max()) if len(frame) else None,"frequency":"daily","invalid_timestamp_rows":invalid_timestamp_rows}
-    stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"); extension="json" if "query1.finance.yahoo.com" in provenance else "csv"; raw_path=output_dir/f"{asset_id.lower()}_{stamp}_raw.{extension}"; raw_path.write_bytes(raw); metadata_path=raw_path.with_suffix(".metadata.json"); metadata_path.write_text(json.dumps(metadata,indent=2,default=str))
-    metadata["dataset_type"]="historical"
+            if not source.fallback_url:
+                raise
+            raw = _get(source.fallback_url, timeout)
+            used_url = source.fallback_url
+        if source.kind == "yield":
+            frame = pd.read_csv(io.BytesIO(raw), na_values=".")
+            frame = frame.rename(columns={frame.columns[0]: "Date", frame.columns[1]: "Value"})
+            frame["ValueDecimal"] = pd.to_numeric(frame["Value"], errors="coerce") / 100
+        elif b'"chart"' in raw[:100] or b"chart" in raw[:300]:
+            frame = _yahoo_chart(raw)
+        else:
+            frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
+        provenance = used_url
+    if "Date" in frame.columns:
+        frame = frame.set_index("Date")
+    frame.index = pd.to_datetime(frame.index, utc=True, errors="coerce")
+    valid_timestamps = pd.notna(frame.index)
+    invalid_timestamp_rows = int((~valid_timestamps).sum())
+    frame = frame.loc[valid_timestamps].sort_index()
+    for c in frame.columns:
+        frame[c] = pd.to_numeric(frame[c], errors="coerce")
+    if source.kind != "yield" and "Close" not in frame:
+        raise ValueError("Downloaded file has no Close column")
+    metadata = {
+        "asset": asset_id,
+        "name": source.name,
+        "currency": source.currency,
+        "source": provenance,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "rows": len(frame),
+        "start": str(frame.index.min()) if len(frame) else None,
+        "end": str(frame.index.max()) if len(frame) else None,
+        "frequency": "daily",
+        "invalid_timestamp_rows": invalid_timestamp_rows,
+    }
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    extension = "json" if "query1.finance.yahoo.com" in provenance else "csv"
+    raw_path = output_dir / f"{asset_id.lower()}_{stamp}_raw.{extension}"
+    raw_path.write_bytes(raw)
+    metadata_path = raw_path.with_suffix(".metadata.json")
+    metadata_path.write_text(json.dumps(metadata, indent=2, default=str))
+    metadata["dataset_type"] = "historical"
     frame.attrs.update(metadata)
-    return frame,metadata
+    return frame, metadata

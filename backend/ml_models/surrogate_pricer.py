@@ -1,13 +1,18 @@
 import time
+from typing import Any
 
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 
+LGBMRegressor: Any = None
+
 try:
-    from lightgbm import LGBMRegressor
+    from lightgbm import LGBMRegressor as _LGBMRegressor
+
+    LGBMRegressor = _LGBMRegressor
 except Exception:
-    LGBMRegressor = None
+    pass
 
 
 class Surrogate:
@@ -32,7 +37,11 @@ class Surrogate:
         if y.shape[0] != n_samples or not np.isfinite(y).all():
             raise ValueError("Target function must return finite values for every LHS sample")
         split = int(n_samples * (1 - test_size))
-        names = target_names or (["portfolio_cvar_99", "exotic_delta", "exotic_gamma"] if y.shape[1] == 3 else [f"target_{i}" for i in range(y.shape[1])])
+        names = target_names or (
+            ["portfolio_cvar_99", "exotic_delta", "exotic_gamma"]
+            if y.shape[1] == 3
+            else [f"target_{i}" for i in range(y.shape[1])]
+        )
         if len(names) != y.shape[1]:
             raise ValueError("target_names must match the target column count")
         columns = [f"feature_{i}" for i in range(x.shape[1])]
@@ -40,14 +49,25 @@ class Surrogate:
         self.models = {}
         metrics = {}
         for j, name in enumerate(names):
-            model = LGBMRegressor(n_estimators=350, learning_rate=0.04, max_depth=-1, num_leaves=31, verbosity=-1, random_state=self.seed)
+            model = LGBMRegressor(
+                n_estimators=350, learning_rate=0.04, max_depth=-1, num_leaves=31, verbosity=-1, random_state=self.seed
+            )
             model.fit(frame.iloc[:split], y[:split, j])
             pred = model.predict(frame.iloc[split:])
             self.models[name] = model
-            metrics[name] = {"mae": float(np.mean(abs(pred - y[split:, j]))), "rmse": float(np.sqrt(np.mean((pred - y[split:, j])**2)))}
+            metrics[name] = {
+                "mae": float(np.mean(abs(pred - y[split:, j]))),
+                "rmse": float(np.sqrt(np.mean((pred - y[split:, j]) ** 2))),
+            }
         self.feature_count = len(lower)
         self.bounds = (lower.copy(), upper.copy())
-        return {"samples": n_samples, "training_samples": split, "validation_samples": n_samples - split, "metrics": metrics, "target_names": names}
+        return {
+            "samples": n_samples,
+            "training_samples": split,
+            "validation_samples": n_samples - split,
+            "metrics": metrics,
+            "target_names": names,
+        }
 
     def predict(self, x):
         if not self.models:
@@ -67,4 +87,8 @@ class Surrogate:
             values = np.asarray(x, float)
             lower, upper = self.bounds
             out_of_distribution = bool(np.any((values < lower) | (values > upper)))
-        return {"predictions": prediction, "inference_latency_ms": elapsed_ms, "out_of_distribution": out_of_distribution}
+        return {
+            "predictions": prediction,
+            "inference_latency_ms": elapsed_ms,
+            "out_of_distribution": out_of_distribution,
+        }

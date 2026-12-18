@@ -15,7 +15,7 @@ export default function MarketData() {
   const [series, setSeries] = useState<any[]>([]);
   const refresh = async () => { const [q, d] = await Promise.all([getQuality(), getDrift()]); setQuality(q); setDrift(d); };
   useEffect(() => { getAssets().then(r => { setAssets(r.assets); if (r.assets.length) setSelected(r.assets[0].id); }).catch(e => setError(e.message)); refresh().catch(() => undefined); }, []);
-  useEffect(() => { if (selected) getMarketSeries(selected).then(r => setSeries(r.observations.map((v:any,i:number)=>({step:v.date.slice(0,10),value:v.value})))).catch(()=>setSeries([])); }, [selected, message]);
+  useEffect(() => { if (selected) getMarketSeries(selected).then(r => setSeries(r.observations.map((v: any) => ({ step: v.date.slice(0, 10), value: v.value })))).catch(() => setSeries([])); }, [selected, message]);
   const ingest = async (id: string) => {
     setBusy(true); setError(''); setMessage('');
     try { const r = await ingestAsset(id); setMessage(`${id}: ${r.metadata.rows} rows downloaded from ${r.metadata.source}`); await refresh(); }

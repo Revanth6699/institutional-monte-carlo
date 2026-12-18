@@ -34,7 +34,9 @@ def _geometric_asian_expectation(spot, strike, maturity, rate, volatility, optio
     return float(discount * (strike * norm.cdf(-d2) - expected_geometric * norm.cdf(-d1)))
 
 
-def price_asian_mc(spot, strike, maturity, rate, volatility, option_type="call", dividend=0., paths=100000, steps=52, seed=42):
+def price_asian_mc(
+    spot, strike, maturity, rate, volatility, option_type="call", dividend=0.0, paths=100000, steps=52, seed=42
+):
     rng = np.random.default_rng(seed)
     pairs = paths // 2
     z0 = rng.standard_normal((pairs, steps))
@@ -46,22 +48,47 @@ def price_asian_mc(spot, strike, maturity, rate, volatility, option_type="call",
     # Independent antithetic pilot estimates the control coefficient.
     pilot_pairs = max(500, min(paths // 10, 5000))
     pilot_z0 = rng.standard_normal((pilot_pairs, steps))
-    pilot_target, pilot_control = _payoffs(spot, strike, maturity, rate, volatility, option_type, dividend, np.concatenate([pilot_z0, -pilot_z0]), steps)
+    pilot_target, pilot_control = _payoffs(
+        spot, strike, maturity, rate, volatility, option_type, dividend, np.concatenate([pilot_z0, -pilot_z0]), steps
+    )
     px = (pilot_target[:pilot_pairs] + pilot_target[pilot_pairs:]) / 2
     py = (pilot_control[:pilot_pairs] + pilot_control[pilot_pairs:]) / 2
     beta = float(np.cov(px, py, ddof=1)[0, 1] / np.var(py, ddof=1)) if np.var(py, ddof=1) > 0 else 0.0
-    expected_control = _geometric_asian_expectation(spot, strike, maturity, rate, volatility, option_type, dividend, steps)
+    expected_control = _geometric_asian_expectation(
+        spot, strike, maturity, rate, volatility, option_type, dividend, steps
+    )
     adjusted = target_pairs - beta * (control_pairs - expected_control)
     plain = target_pairs.copy()
 
     if paths % 2:
         extra_z = rng.standard_normal((1, steps))
-        extra_target, extra_control = _payoffs(spot, strike, maturity, rate, volatility, option_type, dividend, extra_z, steps)
+        extra_target, extra_control = _payoffs(
+            spot, strike, maturity, rate, volatility, option_type, dividend, extra_z, steps
+        )
         adjusted = np.concatenate([adjusted, extra_target - beta * (extra_control - expected_control)])
         plain = np.concatenate([plain, extra_target])
 
     price = float(adjusted.mean())
     se = float(adjusted.std(ddof=1) / np.sqrt(len(adjusted)))
     plain_price = float(plain.mean())
-    variance_reduction = float(np.var(plain, ddof=1) / np.var(adjusted, ddof=1)) if np.var(adjusted, ddof=1) > 0 else float("inf")
-    return {"price": price, "plain_mc_price": plain_price, "mcse": se, "confidence_interval": [price - 1.96 * se, price + 1.96 * se], "paths": paths, "steps": steps, "monitoring": "equally spaced arithmetic average", "antithetic_variates": True, "control_variate": {"control": "geometric-average Asian option", "analytical_expectation": expected_control, "beta": beta, "pilot_pair_count": pilot_pairs, "variance_reduction_ratio": variance_reduction}, "independent_pair_estimators": len(adjusted)}
+    variance_reduction = (
+        float(np.var(plain, ddof=1) / np.var(adjusted, ddof=1)) if np.var(adjusted, ddof=1) > 0 else float("inf")
+    )
+    return {
+        "price": price,
+        "plain_mc_price": plain_price,
+        "mcse": se,
+        "confidence_interval": [price - 1.96 * se, price + 1.96 * se],
+        "paths": paths,
+        "steps": steps,
+        "monitoring": "equally spaced arithmetic average",
+        "antithetic_variates": True,
+        "control_variate": {
+            "control": "geometric-average Asian option",
+            "analytical_expectation": expected_control,
+            "beta": beta,
+            "pilot_pair_count": pilot_pairs,
+            "variance_reduction_ratio": variance_reduction,
+        },
+        "independent_pair_estimators": len(adjusted),
+    }

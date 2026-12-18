@@ -13,4 +13,6 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = 25.0
     max_paths: int = 500_000
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
 settings = Settings()

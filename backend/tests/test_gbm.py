@@ -3,7 +3,11 @@ from backend.engine.gbm import simulate_gbm
 
 
 def test_gbm_positive_and_reproducible():
- a=simulate_gbm([100],[.05],[.2],[[1]],n_paths=2000,horizon_days=20,seed=2); b=simulate_gbm([100],[.05],[.2],[[1]],n_paths=2000,horizon_days=20,seed=2); assert np.all(a>0); assert np.array_equal(a,b)
+    a = simulate_gbm([100], [0.05], [0.2], [[1]], n_paths=2000, horizon_days=20, seed=2)
+    b = simulate_gbm([100], [0.05], [0.2], [[1]], n_paths=2000, horizon_days=20, seed=2)
+    assert np.all(a > 0)
+    assert np.array_equal(a, b)
+
 
 def test_gbm_theoretical_terminal_mean():
     mu = 0.07
