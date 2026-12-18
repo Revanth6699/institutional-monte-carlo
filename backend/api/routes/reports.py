@@ -110,7 +110,7 @@ def _build_research_payload(req: ResearchReportRequest):
     if returns.shape[1] != len(weights):
         raise ValueError("Portfolio weight dimensions do not match selected assets")
 
-    matrix = returns.to_numpy(dtype=float)
+    matrix = np.expm1(returns.to_numpy(dtype=float))
     portfolio_returns = matrix @ weights
     if np.any(portfolio_returns <= -1):
         raise ValueError("Portfolio return produces invalid compounded equity")
