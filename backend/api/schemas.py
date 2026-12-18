@@ -87,3 +87,11 @@ class RegimeInferenceRequest(StrictModel):
 class GARCHRequest(StrictModel):
     returns: list[float]
     distribution: Literal["normal", "t", "skewt"] = "t"
+
+
+class HistoricalReplayRequest(StrictModel):
+    returns: list[list[float]] = Field(min_length=2)
+    weights: list[float] = Field(min_length=1)
+    capital: float = Field(default=1_000_000, gt=0)
+    horizon_days: int = Field(default=1, ge=1, le=2520)
+    dates: list[str] | None = None
