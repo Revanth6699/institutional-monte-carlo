@@ -48,7 +48,7 @@ export default function PortfolioRisk() {
         throw new Error('Provide one finite portfolio weight per selected asset.');
       }
       setResult(await portfolioRisk({
-        returns: estimates.historical_returns,
+        returns: estimates.historical_simple_returns,
         weights: vector,
         capital: Number(capital),
       }));
@@ -69,7 +69,7 @@ export default function PortfolioRisk() {
         throw new Error('Provide one finite portfolio weight per selected asset.');
       }
       setBacktest(await backtestRisk({
-        returns: estimates.historical_returns,
+        returns: estimates.historical_simple_returns,
         weights: vector,
         capital: Number(capital),
       }));
