@@ -23,3 +23,6 @@ The source registry is the executable source of truth for the endpoints used by 
 ## Multi-market calendar treatment
 
 Yahoo daily timestamps are first normalized to the exchange-local session date and represented at UTC midnight. The synchronized valuation panel then outer-joins the configured provider date indexes and forward-fills each asset across dates on which that provider has no observation. The backend also persists a per-asset observation-availability mask, so a carried-forward value is distinguishable from a fresh provider observation. FX conversion forward-fills INR per USD across nonmatching market dates before converting USD-denominated prices. The synchronized return matrix therefore uses the common valuation calendar; a market-closed asset can contribute a zero return on a date when another market is open. Raw per-asset provider observations remain preserved separately.
+
+
+Model calibration consumes synchronized log returns. Portfolio PnL, rolling historical replay and factor-stress calculations consume simple returns derived as `expm1(log_return)`. This separation prevents log returns from being incorrectly compounded as simple returns.
