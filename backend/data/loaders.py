@@ -32,7 +32,10 @@ def _yahoo_chart(payload: bytes) -> pd.DataFrame:
     obj = json.loads(payload)
     result = obj["chart"]["result"][0]
     q = result["indicators"]["quote"][0]
-    frame = pd.DataFrame(q, index=pd.to_datetime(result["timestamp"], unit="s", utc=True))
+    exchange_timezone = result.get("meta", {}).get("exchangeTimezoneName", "UTC")
+    local_dates = pd.to_datetime(result["timestamp"], unit="s", utc=True).tz_convert(exchange_timezone).normalize()
+    valuation_dates = local_dates.tz_localize("UTC")
+    frame = pd.DataFrame(q, index=valuation_dates)
     frame.index.name = "Date"
     adj = result.get("indicators", {}).get("adjclose", [{}])[0].get("adjclose")
     if adj is not None:
