@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from backend.api.schemas import IngestRequest
 from backend.config.settings import settings
+from backend.data.calendar import align_market_prices
 from backend.data.loaders import load_asset
 from backend.data.preprocessing import close_prices, log_returns, serialize_parquet
 from backend.data.source_registry import SOURCES, list_assets
@@ -94,9 +95,12 @@ def _persist_collection():
         serialize_parquet(
             returns, processed / f"returns{suffix}.parquet", meta | {"kind": "valid_consecutive_log_returns"}
         )
-        aligned = prices.copy()
+        valuation_prices, availability = align_market_prices(
+            {key: prices[key] for key in prices.columns}
+        )
+        aligned = valuation_prices.copy()
         for key in prices.columns:
-            aligned[f"{key}__available"] = prices[key].notna()
+            aligned[f"{key}__available"] = availability[key]
         serialize_parquet(
             aligned,
             processed / f"aligned_market_data{suffix}.parquet",
@@ -229,7 +233,7 @@ def market_analytics(assets: list[str] = Query(...), currency: str = "native"):
         prices.append(float(latest.iloc[-1]))
     if len(dataset_types) > 1:
         raise HTTPException(409, "Historical and synthetic datasets cannot be combined in one model calibration")
-    aligned = pd.concat(frames.values(), axis=1, join="outer").sort_index()
+    aligned, availability = align_market_prices(frames)
     rets = log_returns(aligned).dropna()
     if len(rets) < 30:
         raise HTTPException(422, "At least 30 synchronized return observations are required")
@@ -240,6 +244,9 @@ def market_analytics(assets: list[str] = Query(...), currency: str = "native"):
         "volatility_annualized": (rets.std(ddof=1) * np.sqrt(252)).tolist(),
         "correlation": rets.corr().to_numpy().tolist(),
         "observations": len(rets),
+        "calendar_convention": "outer_join_forward_fill_with_observation_mask",
+        "observed_rows_by_asset": availability.sum().astype(int).to_dict(),
+        "forward_filled_rows_by_asset": (len(availability) - availability.sum()).astype(int).to_dict(),
         "start": str(rets.index.min()),
         "end": str(rets.index.max()),
         "historical_returns": rets.tail(1500).to_numpy().tolist(),
