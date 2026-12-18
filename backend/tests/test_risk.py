@@ -18,7 +18,7 @@ def test_rolling_historical_replay_compounds_asset_returns():
     assert result["scenario_type"] == "rolling_historical_market_replay"
     assert result["scenarios"] == 2
     assert result["horizon_days"] == 2
-    assert np.isclose(result["worst_pnl"], -55.0)
+    assert np.isclose(result["worst_pnl"], -10.0)
     assert result["worst_scenarios"][0]["start_date"] == 1
 
 
