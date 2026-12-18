@@ -77,3 +77,31 @@ def test_financial_surrogate_training_and_inference_api():
         "option_gamma",
     }
     assert prediction.json()["inference_latency_ms"] >= 0
+
+
+def test_multi_factor_stress_api():
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/risk/stress/factors",
+        json={
+            "returns": [
+                [0.01, -0.005],
+                [-0.02, 0.012],
+                [0.006, 0.009],
+                [-0.004, -0.008],
+                [0.012, 0.003],
+            ],
+            "weights": [0.5, 0.5],
+            "rate_durations": [5.0, 2.0],
+            "fx_betas": [1.0, 0.0],
+            "liquidity_haircuts": [0.01, 0.02],
+            "rate_shock_bps": 100.0,
+            "fx_shock_pct": 0.02,
+            "volatility_multiplier": 1.5,
+            "correlation_multiplier": 1.25,
+            "capital": 1_000_000,
+            "confidence_level": 0.99,
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["scenario_type"] == "multi_factor_market_stress"
