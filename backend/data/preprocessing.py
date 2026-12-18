@@ -69,4 +69,11 @@ def serialize_parquet(frame: pd.DataFrame, path, metadata: dict | None = None) -
 
 def simple_returns(prices: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Series:
     """Compute simple returns from the same valid consecutive price observations."""
-    return np.expm1(log_returns(prices))
+    returns = log_returns(prices)
+    if isinstance(returns, pd.Series):
+        return pd.Series(np.expm1(returns.to_numpy()), index=returns.index, name=returns.name)
+    return pd.DataFrame(
+        np.expm1(returns.to_numpy()),
+        index=returns.index,
+        columns=returns.columns,
+    )
