@@ -17,6 +17,11 @@ def test_native_currency_guard_and_inr_fx_conversion():
     assert native.status_code == 422
     inr = client.get("/api/v1/data/analytics", params=[("assets", "NIFTY50"), ("assets", "SP500"), ("currency", "INR")])
     assert inr.status_code == 200 and inr.json()["currency"] == "INR"
+    payload = inr.json()
+    assert np.allclose(
+        np.expm1(np.asarray(payload["historical_returns"])),
+        np.asarray(payload["historical_simple_returns"]),
+    )
 
 
 def test_historical_stress_replay_uses_ingested_market_data():
