@@ -20,7 +20,7 @@ from backend.ml_models.vol_garch import fit_garch
 router = APIRouter(prefix="/models", tags=["models"])
 HMM_PATH = settings.artifact_dir / "models" / "regime_hmm.joblib"
 HMM = RegimeHMM()
-STATUS = {"hmm": {"fitted": False}}
+STATUS: dict[str, Any] = {"hmm": {"fitted": False}}
 if HMM_PATH.exists():
     try:
         HMM = joblib.load(HMM_PATH)
