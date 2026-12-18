@@ -95,6 +95,7 @@ def historical_stress_from_market(req: MarketHistoricalReplayRequest):
         from backend.data.fx_conversion import usd_to_inr
         from backend.data.preprocessing import close_prices, log_returns
         from backend.data.source_registry import SOURCES
+        from backend.data.validation import validate_market_data
 
         if len(req.assets) != len(req.weights):
             raise ValueError("Provide exactly one portfolio weight for each selected asset")
@@ -114,6 +115,9 @@ def historical_stress_from_market(req: MarketHistoricalReplayRequest):
             frame = STATE.get(asset)
             if frame is None or "Close" not in frame:
                 raise ValueError(f"Market data for {asset} has not been ingested")
+            quality = validate_market_data(frame)
+            if not quality["valid"]:
+                raise ValueError(f"Market data for {asset} failed validation: {quality['issues']}")
             series = close_prices(frame).rename(asset)
             dataset_types.add(frame.attrs.get("dataset_type", "historical"))
             if req.currency == "INR" and SOURCES[asset].currency == "USD":
