@@ -1,0 +1,1 @@
+import {api} from './client'; export const runSimulation=(payload:unknown)=>api.post('/simulations/run',payload).then(r=>r.data); export const getSimulation=(id:string)=>api.get(`/simulations/${id}`).then(r=>r.data);

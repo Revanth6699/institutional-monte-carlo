@@ -1,0 +1,1 @@
+import axios from 'axios'; export const api=axios.create({baseURL:import.meta.env.VITE_API_BASE_URL||'http://localhost:8000/api/v1',timeout:30000,headers:{'Content-Type':'application/json'}}); api.interceptors.request.use(c=>{c.headers['X-Request-ID']=crypto.randomUUID();return c;});

@@ -1,0 +1,36 @@
+import numpy as np
+
+try:
+ from hmmlearn.hmm import GaussianHMM
+except Exception: GaussianHMM=None
+
+class RegimeHMM:
+ def __init__(self,n_states=3,seed=42): self.n_states=n_states; self.seed=seed; self.model=None; self.order=None
+ @staticmethod
+ def _features(x):
+  import pandas as pd
+  cross_sectional=np.mean(x*x,axis=1)
+  rolling=pd.Series(cross_sectional).rolling(20,min_periods=5).mean()
+  rolling=rolling.fillna(pd.Series(cross_sectional).expanding().mean()).to_numpy()
+  return np.column_stack([x,np.sqrt(np.maximum(rolling,0))])
+ def fit(self,returns):
+  if GaussianHMM is None: raise RuntimeError("hmmlearn is required; install backend requirements")
+  x=np.asarray(returns,float); x=x[np.isfinite(x).all(axis=1)]
+  if len(x)<max(100,self.n_states*20): raise ValueError("Insufficient observations for HMM")
+  features=self._features(x); self.model=GaussianHMM(n_components=self.n_states,covariance_type="full",n_iter=300,random_state=self.seed,min_covar=1e-6,tol=1e-4).fit(features)
+  cov=self.model.covars_; traces=np.trace(cov,axis1=1,axis2=2); self.order=np.argsort(traces); return self.status()
+ def filtered_probabilities(self,returns):
+  if self.model is None: raise RuntimeError("HMM has not been fitted")
+  x=np.asarray(returns,float); features=self._features(x); logp=self.model._compute_log_likelihood(features); trans=np.maximum(self.model.transmat_,1e-300); alpha=np.log(np.maximum(self.model.startprob_,1e-300))+logp[0]; alpha-=np.logaddexp.reduce(alpha); rows=[np.exp(alpha)]
+  for t in range(1,len(features)):
+   alpha=np.logaddexp.reduce(alpha[:,None]+np.log(trans),axis=0)+logp[t]; alpha-=np.logaddexp.reduce(alpha); rows.append(np.exp(alpha))
+  p=np.asarray(rows)[:,self.order]; return p
+ def smoothed_probabilities(self,returns):
+  if self.model is None: raise RuntimeError("HMM has not been fitted")
+  x=np.asarray(returns,float); features=self._features(x); probabilities=self.model.predict_proba(features)
+  return probabilities[:,self.order]
+ def status(self):
+  if self.model is None: return {"fitted":False}
+  idx=self.order; covariances=self.model.covars_[idx]
+  cholesky=[np.linalg.cholesky(c).tolist() for c in covariances]
+  return {"fitted":True,"states":self.n_states,"means":self.model.means_[idx].tolist(),"covariances":covariances.tolist(),"state_cholesky_factors":cholesky,"transition_matrix":self.model.transmat_[np.ix_(idx,idx)].tolist(),"initial_probabilities":self.model.startprob_[idx].tolist(),"log_likelihood":float(self.model.monitor_.history[-1]),"converged":bool(self.model.monitor_.converged),"state_order":"ascending covariance trace"}

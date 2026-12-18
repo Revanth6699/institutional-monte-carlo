@@ -1,0 +1,29 @@
+import numpy as np
+import pandas as pd
+from backend.data.drift_monitor import drift_report
+from backend.data.preprocessing import log_returns
+from backend.data.synthetic_generator import estimate_student_t_df, generate_synthetic_market
+from backend.data.validation import validate_market_data
+
+
+def test_validation_and_returns():
+ f=pd.DataFrame({"Close":[100,101,99]},index=pd.date_range("2024-01-01",periods=3)); assert validate_market_data(f)["valid"]; assert len(log_returns(f.Close))==2
+
+def test_missing_price_observation_does_not_create_a_return_across_the_gap():
+ prices=pd.Series([100.0,np.nan,121.0],index=pd.date_range("2024-01-01",periods=3))
+ assert len(log_returns(prices))==0
+
+def test_duplicate_timestamps_are_reported_not_dropped():
+ idx=pd.to_datetime(["2024-01-01","2024-01-01"])
+ frame=pd.DataFrame({"Close":[100,101]},index=idx)
+ result=validate_market_data(frame)
+ assert not result["valid"] and "duplicate_timestamps" in result["issues"] and result["rows"]==2
+
+def test_drift_reports_block_bootstrap():
+ rng=np.random.default_rng(3); x=rng.normal(size=300); y=rng.normal(.2,size=60); r=drift_report(x,y,bootstrap=30); assert "ks_pvalue_block_bootstrap" in r and r["bootstrap_replicates"]==30
+
+def test_synthetic_data_is_reproducible_and_labelled():
+ a=generate_synthetic_market(100,("A","B"),seed=9); b=generate_synthetic_market(100,("A","B"),seed=9); assert a.equals(b) and a.attrs["dataset_type"]=="synthetic"
+
+def test_student_t_df_calibration():
+ rng=np.random.default_rng(1); result=estimate_student_t_df(rng.standard_t(6,1000)); assert 2<result["degrees_of_freedom"]<100

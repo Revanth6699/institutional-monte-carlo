@@ -1,0 +1,1 @@
+export function Notice({error,loading}:{error?:string|null;loading?:boolean}){if(loading)return <div className="notice">Executing quantitative request…</div>;if(error)return <div className="notice error">{error}</div>;return null;}

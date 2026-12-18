@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: .
+    command: uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      ALLOW_SYNTHETIC_FALLBACK: ${ALLOW_SYNTHETIC_FALLBACK:-false}
+    volumes:
+      - quant-data:/app/backend/storage
+      - quant-artifacts:/app/backend/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports: ["8080:8080"]
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  quant-data:
+  quant-artifacts:

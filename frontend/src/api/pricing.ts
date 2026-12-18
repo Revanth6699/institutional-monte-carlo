@@ -1,0 +1,1 @@
+import {api} from './client'; export const priceEuropean=(payload:unknown)=>api.post('/pricing/european',payload).then(r=>r.data); export const priceAsian=(payload:unknown)=>api.post('/pricing/asian',payload).then(r=>r.data); export const priceBarrier=(payload:unknown)=>api.post('/pricing/barrier',payload).then(r=>r.data);
