@@ -60,3 +60,15 @@ def test_outer_calendar_alignment_forward_fills_but_preserves_observation_mask()
     assert not observed.loc[dates_b[1], "A"]
     assert not observed.loc[dates_a[1], "B"]
     assert observed.loc[dates_a[2], "A"] and observed.loc[dates_a[2], "B"]
+
+
+def test_provider_missing_values_are_warnings_but_infinities_are_invalid():
+    missing = pd.DataFrame({"Value": [10.0, np.nan]})
+    missing_result = validate_market_data(missing)
+    assert missing_result["valid"]
+    assert "missing_values_present" in missing_result["warnings"]
+
+    infinite = pd.DataFrame({"Value": [10.0, np.inf]})
+    infinite_result = validate_market_data(infinite)
+    assert not infinite_result["valid"]
+    assert "infinite_values" in infinite_result["issues"]
