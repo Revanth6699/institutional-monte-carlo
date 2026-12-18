@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import joblib
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -83,13 +81,15 @@ def copula(req: CopulaRequest):
 
 @router.post("/surrogate/train")
 def train_surrogate(req: SurrogateTrainingRequest):
+    global SURROGATE
     try:
         lower = np.asarray(req.lower_bounds, dtype=float)
         upper = np.asarray(req.upper_bounds, dtype=float)
         if not np.isfinite(lower).all() or not np.isfinite(upper).all() or np.any(upper <= lower):
             raise ValueError("Every finite upper bound must be greater than its lower bound")
 
-        target_names = ["portfolio_cvar_99", "option_delta", "option_gamma"]
+        SURROGATE = Surrogate(seed=req.seed)
+        target_names = [f"portfolio_cvar_{round(req.confidence_level * 100)}", "option_delta", "option_gamma"]
         result = SURROGATE.train(
             lower,
             upper,
