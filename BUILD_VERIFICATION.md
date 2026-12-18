@@ -56,4 +56,6 @@ The automated workflow verifies code, tests, frontend compilation and Docker ima
 
 The DGS10 series is a 10-year constant-maturity yield proxy, not a complete risk-free yield curve. Rate duration, FX beta and liquidity haircuts in factor stress are explicit researcher inputs; they are not automatically inferred from portfolio holdings.
 
+The frontend pages are linted and production-built, but the workflow does not perform screenshot-based visual regression against every chart, heatmap and historical timeline in the original master prompt. Final visual parity still requires manual review in the running application. The European pricing error target is not enforced as a universal 0.10% pass/fail threshold; Monte Carlo error estimates and confidence intervals remain the appropriate run-level diagnostics.
+
 No Cloudflare deployment or public production deployment is included in this verification record. The project remains ready for local data-driven end-to-end testing before deployment integration.
