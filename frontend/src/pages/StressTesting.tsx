@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { historicalStress, stressPortfolio } from '../api/risk';
+import { useEffect, useState } from 'react';
+import { getAssets } from '../api/data';
+import { marketHistoricalStress, stressPortfolio } from '../api/risk';
 import { Panel } from '../components/common/Panel';
 import { Notice } from '../components/common/Notice';
 
 export default function StressTesting() {
-  const [prices, setPrices] = useState('');
+  const [assets, setAssets] = useState<any[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [weights, setWeights] = useState('');
+  const [currency, setCurrency] = useState<'native' | 'INR'>('native');
+  const [prices, setPrices] = useState('');
   const [shocks, setShocks] = useState('');
-  const [returns, setReturns] = useState('');
   const [capital, setCapital] = useState('1000000');
   const [horizon, setHorizon] = useState('1');
   const [result, setResult] = useState<any>(null);
@@ -15,8 +18,36 @@ export default function StressTesting() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    getAssets()
+      .then(response => setAssets(response.assets.filter((asset: any) => asset.kind !== 'yield' && asset.kind !== 'fx')))
+      .catch((e: any) => setError(e.response?.data?.detail || e.message));
+  }, []);
+
   const parseVector = (value: string) => value.split(',').map(part => Number(part.trim()));
-  const parseMatrix = (value: string) => value.trim().split('\n').map(line => line.split(',').map(part => Number(part.trim())));
+
+  const runHistorical = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const vector = parseVector(weights);
+      if (!selected.length || !weights.trim()) throw new Error('Select ingested price assets and enter one weight per asset.');
+      if (vector.length !== selected.length || vector.some(value => !Number.isFinite(value))) {
+        throw new Error('The number of finite portfolio weights must match the selected assets.');
+      }
+      setHistoricalResult(await marketHistoricalStress({
+        assets: selected,
+        weights: vector,
+        currency,
+        capital: Number(capital),
+        horizon_days: Number(horizon),
+      }));
+    } catch (e: any) {
+      setError(e.response?.data?.detail || e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const runHypothetical = async () => {
     setBusy(true);
@@ -39,30 +70,6 @@ export default function StressTesting() {
     }
   };
 
-  const runHistorical = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      if (!returns.trim() || !weights.trim()) throw new Error('Enter historical returns and portfolio weights.');
-      const matrix = parseMatrix(returns);
-      const vector = parseVector(weights);
-      if (matrix.some(row => row.length !== vector.length || row.some(value => !Number.isFinite(value)))) {
-        throw new Error('Every historical return row must contain one finite value per portfolio weight.');
-      }
-      if (vector.some(value => !Number.isFinite(value))) throw new Error('Portfolio weights must be finite.');
-      setHistoricalResult(await historicalStress({
-        returns: matrix,
-        weights: vector,
-        capital: Number(capital),
-        horizon_days: Number(horizon),
-      }));
-    } catch (e: any) {
-      setError(e.response?.data?.detail || e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <>
       <div className="page-title">
@@ -73,16 +80,25 @@ export default function StressTesting() {
         </div>
       </div>
       <Notice error={error} loading={busy} />
-      <Panel title="Historical market replay" subtitle="Apply every rolling historical return window to the current portfolio capital">
+      <Panel title="Historical market replay" subtitle="Replay rolling windows directly from ingested historical market data">
         <label>
-          Synchronized asset return matrix
-          <textarea value={returns} onChange={event => setReturns(event.target.value)} placeholder={'0.01,-0.005\n-0.02,0.01\n0.004,0.008'} />
+          Price assets
+          <select multiple value={selected} onChange={event => setSelected(Array.from(event.target.selectedOptions, option => option.value))}>
+            {assets.map(asset => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
+          </select>
         </label>
         <label>
           Portfolio weights
           <input value={weights} onChange={event => setWeights(event.target.value)} placeholder="0.60, 0.40" />
         </label>
         <div className="form-grid">
+          <label>
+            Portfolio currency
+            <select value={currency} onChange={event => setCurrency(event.target.value as 'native' | 'INR')}>
+              <option value="native">Native currency</option>
+              <option value="INR">Convert USD assets to INR</option>
+            </select>
+          </label>
           <label>
             Replay horizon (days)
             <input type="number" min="1" value={horizon} onChange={event => setHorizon(event.target.value)} />
@@ -92,13 +108,9 @@ export default function StressTesting() {
             <input type="number" min="0" value={capital} onChange={event => setCapital(event.target.value)} />
           </label>
         </div>
-        <button onClick={runHistorical} disabled={busy || !returns.trim() || !weights.trim()}>Run historical replay</button>
+        <button onClick={runHistorical} disabled={busy || selected.length === 0 || !weights.trim()}>Run historical replay</button>
       </Panel>
-      {historicalResult && (
-        <Panel title="Historical replay results">
-          <pre>{JSON.stringify(historicalResult, null, 2)}</pre>
-        </Panel>
-      )}
+      {historicalResult && <Panel title="Historical replay results"><pre>{JSON.stringify(historicalResult, null, 2)}</pre></Panel>}
       <Panel title="Hypothetical scenario" subtitle="Asset shocks are decimal returns specified explicitly by the researcher">
         <label>Asset prices<input value={prices} onChange={event => setPrices(event.target.value)} placeholder="100, 250" /></label>
         <label>Portfolio weights<input value={weights} onChange={event => setWeights(event.target.value)} placeholder="0.60, 0.40" /></label>
