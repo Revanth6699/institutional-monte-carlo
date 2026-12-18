@@ -22,6 +22,29 @@ export default function MarketData() {
     catch (e: any) { setError(e.response?.data?.detail || e.message); }
     finally { setBusy(false); }
   };
+  const ingestAll = async () => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    const succeeded: string[] = [];
+    const failed: string[] = [];
+    for (const asset of assets) {
+      try {
+        const response = await ingestAsset(asset.id);
+        succeeded.push(`${asset.id}: ${response.metadata.rows} rows`);
+      } catch (e: any) {
+        failed.push(`${asset.id}: ${e.response?.data?.detail || e.message}`);
+      }
+    }
+    try {
+      await refresh();
+    } catch (e: any) {
+      failed.push(`refresh: ${e.message}`);
+    }
+    setMessage(`Downloaded ${succeeded.length}/${assets.length} configured sources. ${succeeded.join(' · ')}`);
+    if (failed.length) setError(failed.join(' | '));
+    setBusy(false);
+  };
   const importCsv = async (id: string, file: File) => {
     setBusy(true); setError(''); setMessage('');
     try { const r = await uploadAsset(id, file); setMessage(`${id}: ${r.metadata.rows} CSV rows imported`); await refresh(); }
@@ -33,6 +56,7 @@ export default function MarketData() {
     <Notice error={error} loading={busy} />
     {message && <div className="notice success">{message}</div>}
     <Panel title="Historical data sources" subtitle="Provider responses are validated and raw downloads are preserved">
+      <button onClick={ingestAll} disabled={busy || assets.length === 0}>Download all configured market data</button>
       {assets.map(a => <div className="data-row" key={a.id}>
         <div><b>{a.name}</b><small>{a.symbol} · {a.currency} · {a.kind}</small></div>
         <div className="actions"><button onClick={() => ingest(a.id)} disabled={busy}>Download history</button><label className="upload-label">Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void importCsv(a.id, file); e.target.value = ''; }} /></label></div>
