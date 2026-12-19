@@ -4,6 +4,9 @@ import { Panel } from '../components/common/Panel';
 import { Notice } from '../components/common/Notice';
 import { SeriesChart } from '../components/charts/Chart';
 
+const formatMetric = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(4) : 'N/A';
+
 export default function MarketData() {
   const [assets, setAssets] = useState<any[]>([]);
   const [quality, setQuality] = useState<any>({});
@@ -65,7 +68,13 @@ export default function MarketData() {
     <Panel title="Historical observations" subtitle="Latest cached market price or yield observations"><label>Instrument<select value={selected} onChange={e=>setSelected(e.target.value)}>{assets.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>{series.length?<SeriesChart data={series} keys={['value']}/>:<p className="muted">Ingest a data source to display its historical series.</p>}</Panel>
     <div className="two-col">
       <Panel title="Data quality" subtitle="Validation results from current session">{Object.entries(quality).length ? Object.entries(quality).map(([k, v]: any) => <div className="data-row" key={k}><b>{k}</b><span>{v.rows} rows · {v.valid ? 'VALID' : v.issues.join(', ')}</span></div>) : <p className="muted">No data has been ingested.</p>}</Panel>
-      <Panel title="Statistical drift" subtitle="Trailing 60-observation comparison">{Object.entries(drift).length ? Object.entries(drift).map(([k, v]: any) => <div className="data-row" key={k}><b>{k}</b><span>KS p={v.ks_pvalue.toFixed(4)} · PSI={v.psi.toFixed(4)}</span></div>) : <p className="muted">Drift results appear after sufficient history is loaded.</p>}</Panel>
+      <Panel title="Statistical drift" subtitle="Trailing 60-observation comparison">{Object.entries(drift).length ? Object.entries(drift).map(([k, v]: any) => {
+        const blockBootstrapP = v.ks_pvalue_block_bootstrap;
+        const iidP = v.ks_pvalue_iid;
+        const pValue = blockBootstrapP ?? iidP;
+        const pValueLabel = blockBootstrapP !== undefined ? 'KS p (block bootstrap)' : 'KS p (IID)';
+        return <div className="data-row" key={k}><b>{k}</b><span>{pValueLabel}={formatMetric(pValue)} · PSI={formatMetric(v.psi)}</span></div>;
+      }) : <p className="muted">Drift results appear after sufficient history is loaded.</p>}</Panel>
     </div>
   </>;
 }
