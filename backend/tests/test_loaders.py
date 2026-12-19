@@ -100,3 +100,32 @@ def test_provider_failures_report_primary_and_fallback(monkeypatch, tmp_path: Pa
     monkeypatch.setattr(loaders, "_get", fail)
     with pytest.raises(RuntimeError, match="primary.*fallback"):
         load_asset("SP500", tmp_path / "raw")
+
+
+
+def test_stooq_csv_normalizes_lowercase_ohlcv_columns():
+    from backend.data.loaders import _parse_payload
+    from backend.data.source_registry import SOURCES
+
+    raw = (
+        b"Date,open,high,low,close,volume\\n"
+        b"2024-01-02,100,102,99,101,1000\\n"
+    )
+    frame, frequency = _parse_payload(
+        raw, SOURCES["SP500"], "https://stooq.com/q/d/l/?s=%5Espx&i=d"
+    )
+
+    assert {"Open", "High", "Low", "Close", "Volume"}.issubset(frame.columns)
+    assert frequency == "daily"
+
+
+def test_stooq_no_data_response_is_rejected():
+    from backend.data.loaders import _parse_payload
+    from backend.data.source_registry import SOURCES
+
+    with pytest.raises(ValueError, match="non-data response"):
+        _parse_payload(
+            b"No data",
+            SOURCES["SP500"],
+            "https://stooq.com/q/d/l/?s=%5Espx&i=d",
+        )
