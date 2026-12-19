@@ -108,8 +108,8 @@ def test_stooq_csv_normalizes_lowercase_ohlcv_columns():
     from backend.data.source_registry import SOURCES
 
     raw = (
-        b"Date,open,high,low,close,volume\\n"
-        b"2024-01-02,100,102,99,101,1000\\n"
+        b"Date,open,high,low,close,volume\n"
+        b"2024-01-02,100,102,99,101,1000\n"
     )
     frame, frequency = _parse_payload(
         raw, SOURCES["SP500"], "https://stooq.com/q/d/l/?s=%5Espx&i=d"
