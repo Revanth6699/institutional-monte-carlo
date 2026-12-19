@@ -5,6 +5,7 @@ import json
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 import requests
@@ -31,6 +32,12 @@ def _get(url: str, timeout: float = 25.0, attempts: int = 3) -> bytes:
 def _yahoo_chart(payload: bytes) -> pd.DataFrame:
     obj = json.loads(payload)
     result = obj["chart"]["result"][0]
+    granularity = result.get("meta", {}).get("dataGranularity")
+    if granularity != "1d":
+        raise ValueError(
+            f"Yahoo returned {granularity!r} data; expected daily ('1d')"
+        )
+
     q = result["indicators"]["quote"][0]
     exchange_timezone = result.get("meta", {}).get("exchangeTimezoneName", "UTC")
     local_dates = (
@@ -45,7 +52,7 @@ def _yahoo_chart(payload: bytes) -> pd.DataFrame:
     adj = result.get("indicators", {}).get("adjclose", [{}])[0].get("adjclose")
     if adj is not None:
         frame["adjclose"] = adj
-    return frame.rename(
+    frame = frame.rename(
         columns={
             "open": "Open",
             "high": "High",
@@ -55,6 +62,46 @@ def _yahoo_chart(payload: bytes) -> pd.DataFrame:
             "adjclose": "Adj Close",
         }
     )
+    frame.attrs["frequency"] = "daily"
+    return frame
+
+
+def _local_csv_frequency(index: pd.DatetimeIndex) -> str:
+    if len(index) < 3:
+        return "unknown"
+    inferred = pd.infer_freq(index.sort_values())
+    if inferred is None:
+        return "unknown"
+    if inferred in {"D", "B", "C"}:
+        return "daily"
+    if inferred.startswith(("W",)):
+        return "weekly"
+    if inferred.startswith(("M", "ME", "MS", "BM", "BME", "BMS")):
+        return "monthly"
+    if inferred.startswith(("Q", "QE", "QS", "BQ", "BQE", "BQS")):
+        return "quarterly"
+    if inferred.startswith(("A", "Y", "YE", "YS", "BA", "BY")):
+        return "annual"
+    return inferred
+
+
+def _parse_payload(raw: bytes, source, url: str) -> tuple[pd.DataFrame, str]:
+    if source.kind == "yield":
+        frame = pd.read_csv(io.BytesIO(raw), na_values=".")
+        if len(frame.columns) < 2:
+            raise ValueError("Yield provider returned a CSV without date and value columns")
+        frame = frame.rename(columns={frame.columns[0]: "Date", frame.columns[1]: "Value"})
+        frame["ValueDecimal"] = pd.to_numeric(frame["Value"], errors="coerce") / 100
+        return frame, "daily"
+
+    if b'"chart"' in raw[:100] or b"chart" in raw[:300]:
+        frame = _yahoo_chart(raw)
+        return frame, "daily"
+
+    frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
+    query = parse_qs(urlparse(url).query)
+    frequency = "daily" if query.get("i") == ["d"] else "unknown"
+    return frame, frequency
 
 
 def load_asset(
@@ -65,29 +112,50 @@ def load_asset(
     source = SOURCES[asset_id]
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
     if local_csv:
         raw = Path(local_csv).read_bytes()
         frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
         frame = frame.rename(columns={c: c.title() for c in frame.columns})
         provenance = "local_csv"
+        frequency = "unknown"
     else:
-        try:
-            raw = _get(source.primary_url, timeout)
-            used_url = source.primary_url
-        except Exception:
-            if not source.fallback_url:
-                raise
-            raw = _get(source.fallback_url, timeout)
-            used_url = source.fallback_url
-        if source.kind == "yield":
-            frame = pd.read_csv(io.BytesIO(raw), na_values=".")
-            frame = frame.rename(columns={frame.columns[0]: "Date", frame.columns[1]: "Value"})
-            frame["ValueDecimal"] = pd.to_numeric(frame["Value"], errors="coerce") / 100
-        elif b'"chart"' in raw[:100] or b"chart" in raw[:300]:
-            frame = _yahoo_chart(raw)
-        else:
-            frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
-        provenance = used_url
+        candidates = [(source.primary_url, "primary")]
+        if source.fallback_url:
+            candidates.append((source.fallback_url, "fallback"))
+
+        errors = []
+        frame = None
+        raw = b""
+        provenance = ""
+        frequency = "unknown"
+
+        for url, provider in candidates:
+            try:
+                candidate_raw = _get(url, timeout)
+                candidate_frame, candidate_frequency = _parse_payload(
+                    candidate_raw, source, url
+                )
+                raw = candidate_raw
+                frame = candidate_frame
+                provenance = url
+                frequency = candidate_frequency
+                break
+            except Exception as exc:
+                errors.append(f"{provider} ({url}): {exc}")
+                # Keep a copy of a downloaded Yahoo response rejected during parsing.
+                if "candidate_raw" in locals() and candidate_raw and "query1.finance.yahoo.com" in url:
+                    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+                    rejected_path = output_dir / f"{asset_id.lower()}_{stamp}_rejected_raw.json"
+                    rejected_path.write_bytes(candidate_raw)
+                candidate_raw = b""
+
+        if frame is None:
+            raise RuntimeError(
+                f"Unable to load {asset_id} from configured providers: "
+                + " | ".join(errors)
+            )
+
     if "Date" in frame.columns:
         frame = frame.set_index("Date")
     frame.index = pd.to_datetime(frame.index, utc=True, errors="coerce")
@@ -98,6 +166,10 @@ def load_asset(
         frame[c] = pd.to_numeric(frame[c], errors="coerce")
     if source.kind != "yield" and "Close" not in frame:
         raise ValueError("Downloaded file has no Close column")
+
+    if local_csv:
+        frequency = _local_csv_frequency(frame.index)
+
     metadata = {
         "asset": asset_id,
         "name": source.name,
@@ -107,7 +179,7 @@ def load_asset(
         "rows": len(frame),
         "start": str(frame.index.min()) if len(frame) else None,
         "end": str(frame.index.max()) if len(frame) else None,
-        "frequency": "daily",
+        "frequency": frequency,
         "invalid_timestamp_rows": invalid_timestamp_rows,
     }
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
