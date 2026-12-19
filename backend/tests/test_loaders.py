@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from backend.data.loaders import load_asset
 
 
@@ -10,14 +12,14 @@ def test_local_csv_import_preserves_raw_source(tmp_path: Path):
     )
     frame, meta = load_asset("SP500", tmp_path / "raw", source)
     assert len(frame) == 2 and frame["Close"].iloc[-1] == 101 and meta["source"] == "local_csv"
+    assert meta["frequency"] == "unknown"
     assert len(list((tmp_path / "raw").glob("*_raw.csv"))) == 1
 
 
-def test_yahoo_daily_bars_use_exchange_local_calendar_date():
+def _yahoo_payload(granularity: str = "1d") -> bytes:
     import json
 
     import pandas as pd
-    from backend.data.loaders import _yahoo_chart
 
     timestamps = [
         int(pd.Timestamp("2024-01-02 00:00:00", tz="Asia/Kolkata").timestamp()),
@@ -27,7 +29,10 @@ def test_yahoo_daily_bars_use_exchange_local_calendar_date():
         "chart": {
             "result": [
                 {
-                    "meta": {"exchangeTimezoneName": "Asia/Kolkata"},
+                    "meta": {
+                        "exchangeTimezoneName": "Asia/Kolkata",
+                        "dataGranularity": granularity,
+                    },
                     "timestamp": timestamps,
                     "indicators": {
                         "quote": [
@@ -46,7 +51,52 @@ def test_yahoo_daily_bars_use_exchange_local_calendar_date():
             "error": None,
         }
     }
+    return json.dumps(payload).encode()
 
-    frame = _yahoo_chart(json.dumps(payload).encode())
 
-    assert frame.index.tolist() == list(pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True))
+def test_yahoo_daily_bars_use_exchange_local_calendar_date():
+    import pandas as pd
+    from backend.data.loaders import _yahoo_chart
+
+    frame = _yahoo_chart(_yahoo_payload())
+    assert frame.index.tolist() == list(
+        pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True)
+    )
+    assert frame.attrs["frequency"] == "daily"
+
+
+def test_yahoo_monthly_response_is_rejected():
+    from backend.data.loaders import _yahoo_chart
+
+    with pytest.raises(ValueError, match="expected daily"):
+        _yahoo_chart(_yahoo_payload("1mo"))
+
+
+def test_monthly_yahoo_response_uses_stooq_fallback(monkeypatch, tmp_path: Path):
+    from backend.data import loaders
+
+    fallback_csv = (
+        b"Date,Open,High,Low,Close,Volume\n"
+        b"2024-01-02,100,102,99,101,1000\n"
+        b"2024-01-03,101,103,100,102,1100\n"
+    )
+    responses = iter([_yahoo_payload("1mo"), fallback_csv])
+    monkeypatch.setattr(loaders, "_get", lambda url, timeout: next(responses))
+
+    frame, meta = load_asset("SP500", tmp_path / "raw")
+
+    assert len(frame) == 2
+    assert meta["source"].startswith("https://stooq.com/")
+    assert meta["frequency"] == "daily"
+    assert len(list((tmp_path / "raw").glob("*_rejected_raw.json"))) == 1
+
+
+def test_provider_failures_report_primary_and_fallback(monkeypatch, tmp_path: Path):
+    from backend.data import loaders
+
+    def fail(url, timeout):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(loaders, "_get", fail)
+    with pytest.raises(RuntimeError, match="primary.*fallback"):
+        load_asset("SP500", tmp_path / "raw")
