@@ -17,7 +17,7 @@ SOURCES = {
         "NIFTY 50",
         "INR",
         "index",
-        "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=max&interval=1d&events=history",
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?period1=0&period2=4102444800&interval=1d&events=history",
     ),
     "DGS10": Source(
         "DGS10", "US 10-Year Treasury Yield", "USD", "yield", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
@@ -27,7 +27,7 @@ SOURCES = {
         "S&P 500",
         "USD",
         "index",
-        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=max&interval=1d&events=history",
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?period1=0&period2=4102444800&interval=1d&events=history",
         "https://stooq.com/q/d/l/?s=^spx&i=d",
     ),
     "GOLD": Source(
@@ -35,7 +35,7 @@ SOURCES = {
         "Gold Futures",
         "USD",
         "future",
-        "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=max&interval=1d&events=history",
+        "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?period1=0&period2=4102444800&interval=1d&events=history",
         "https://stooq.com/q/d/l/?s=gc.f&i=d",
     ),
     "USDINR": Source(
@@ -43,7 +43,7 @@ SOURCES = {
         "USD/INR",
         "INR per USD",
         "fx",
-        "https://query1.finance.yahoo.com/v8/finance/chart/INR%3DX?range=max&interval=1d&events=history",
+        "https://query1.finance.yahoo.com/v8/finance/chart/INR%3DX?period1=0&period2=4102444800&interval=1d&events=history",
         "https://stooq.com/q/d/l/?s=usdinr&i=d",
     ),
 }
