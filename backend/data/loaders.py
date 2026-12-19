@@ -103,7 +103,7 @@ def _parse_payload(raw: bytes, source, url: str) -> tuple[pd.DataFrame, str]:
     if lowered.startswith(("no data", "error", "access denied", "get your apikey")):
         raise ValueError(f"Provider returned a non-data response: {preview!r}")
     frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0], encoding="utf-8-sig")
-    frame.columns = [str(column).strip().lstrip("\\ufeff") for column in frame.columns]
+    frame.columns = [str(column).strip().lstrip("\ufeff") for column in frame.columns]
     canonical = {str(column).strip().lower(): column for column in frame.columns}
     for expected in ("Open", "High", "Low", "Close", "Volume"):
         actual = canonical.get(expected.lower())
