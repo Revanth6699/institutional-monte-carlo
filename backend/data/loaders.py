@@ -98,7 +98,17 @@ def _parse_payload(raw: bytes, source, url: str) -> tuple[pd.DataFrame, str]:
         frame = _yahoo_chart(raw)
         return frame, "daily"
 
-    frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0])
+    preview = raw[:240].decode("utf-8", errors="replace").strip()
+    lowered = preview.lower()
+    if lowered.startswith(("no data", "error", "access denied", "get your apikey")):
+        raise ValueError(f"Provider returned a non-data response: {preview!r}")
+    frame = pd.read_csv(io.BytesIO(raw), parse_dates=[0], encoding="utf-8-sig")
+    frame.columns = [str(column).strip().lstrip("\\ufeff") for column in frame.columns]
+    canonical = {str(column).strip().lower(): column for column in frame.columns}
+    for expected in ("Open", "High", "Low", "Close", "Volume"):
+        actual = canonical.get(expected.lower())
+        if actual is not None and actual != expected:
+            frame = frame.rename(columns={actual: expected})
     query = parse_qs(urlparse(url).query)
     frequency = "daily" if query.get("i") == ["d"] else "unknown"
     return frame, frequency
@@ -136,6 +146,14 @@ def load_asset(
                 candidate_frame, candidate_frequency = _parse_payload(
                     candidate_raw, source, url
                 )
+                candidate_columns = {str(column).strip().lower() for column in candidate_frame.columns}
+                required_column = "valuedecimal" if source.kind == "yield" else "close"
+                if required_column not in candidate_columns:
+                    preview = candidate_raw[:240].decode("utf-8", errors="replace").strip()
+                    raise ValueError(
+                        f"Provider response is missing {required_column!r}; "
+                        f"columns={list(candidate_frame.columns)!r}; response={preview!r}"
+                    )
                 raw = candidate_raw
                 frame = candidate_frame
                 provenance = url
