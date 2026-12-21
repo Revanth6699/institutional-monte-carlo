@@ -32,7 +32,7 @@ class RegimeHMM:
         features = self._features(x)
         self.model = GaussianHMM(
             n_components=self.n_states,
-            covariance_type="full",
+            covariance_type="diag",
             n_iter=300,
             random_state=self.seed,
             min_covar=1e-6,
@@ -42,6 +42,30 @@ class RegimeHMM:
         traces = np.trace(cov, axis1=1, axis2=2)
         self.order = np.argsort(traces)
         return self.status()
+
+    def simulation_parameters(self, n_assets):
+        """Return annualized regime parameters for the asset-return dimensions."""
+        if self.model is None or self.order is None:
+            raise RuntimeError("HMM has not been fitted")
+        means = np.asarray(self.model.means_, dtype=float)[self.order]
+        covariances = np.asarray(self.model.covars_, dtype=float)[self.order]
+        if means.shape[1] != n_assets + 1:
+            raise ValueError(
+                f"Fitted HMM expects {means.shape[1] - 1} assets, but simulation has {n_assets}"
+            )
+
+        daily_covariances = covariances[:, :n_assets, :n_assets]
+        daily_means = means[:, :n_assets]
+        annual_covariances = daily_covariances * 252
+        annual_drifts = (
+            daily_means + 0.5 * np.diagonal(daily_covariances, axis1=1, axis2=2)
+        ) * 252
+        return {
+            "regime_state_drifts": annual_drifts.tolist(),
+            "regime_state_covariances": annual_covariances.tolist(),
+            "regime_transition_matrix": self.model.transmat_[np.ix_(self.order, self.order)].tolist(),
+            "regime_initial_probabilities": self.model.startprob_[self.order].tolist(),
+        }
 
     def filtered_probabilities(self, returns):
         if self.model is None:
