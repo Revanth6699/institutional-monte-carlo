@@ -1,5 +1,7 @@
 import json
 import time
+
+import joblib
 from uuid import uuid4
 
 import numpy as np
@@ -17,6 +19,30 @@ from backend.engine.streaming import (
 )
 
 router = APIRouter(prefix="/simulations", tags=["simulations"])
+HMM_PATH = settings.artifact_dir / "models" / "regime_hmm.joblib"
+
+
+def _resolve_regime_parameters(req):
+    supplied = [
+        req.regime_state_drifts,
+        req.regime_state_covariances,
+        req.regime_transition_matrix,
+        req.regime_initial_probabilities,
+    ]
+    if all(value is not None for value in supplied):
+        return {
+            "regime_state_drifts": req.regime_state_drifts,
+            "regime_state_covariances": req.regime_state_covariances,
+            "regime_transition_matrix": req.regime_transition_matrix,
+            "regime_initial_probabilities": req.regime_initial_probabilities,
+        }
+    if any(value is not None for value in supplied):
+        raise ValueError("Provide all regime parameters or omit them to use the fitted HMM")
+
+    if not HMM_PATH.exists():
+        raise ValueError("Fit the regime HMM before running a regime-switching simulation")
+    hmm = joblib.load(HMM_PATH)
+    return hmm.simulation_parameters(len(req.assets))
 
 
 def _run(req, simulation_id):
@@ -48,20 +74,13 @@ def _run(req, simulation_id):
     elif req.model == "student_t":
         result = streaming_student_t(**common, df=req.student_t_df)
     elif req.model == "regime_gbm":
-        required = [
-            req.regime_state_drifts,
-            req.regime_state_covariances,
-            req.regime_transition_matrix,
-            req.regime_initial_probabilities,
-        ]
-        if any(v is None for v in required):
-            raise ValueError("Fitted regime parameters are required for regime-switching GBM")
+        regime = _resolve_regime_parameters(req)
         result = streaming_regime_switching(
             req.initial_prices,
-            req.regime_state_drifts,
-            req.regime_state_covariances,
-            req.regime_transition_matrix,
-            req.regime_initial_probabilities,
+            regime["regime_state_drifts"],
+            regime["regime_state_covariances"],
+            regime["regime_transition_matrix"],
+            regime["regime_initial_probabilities"],
             req.paths,
             req.horizon_days,
             seed=req.seed,
