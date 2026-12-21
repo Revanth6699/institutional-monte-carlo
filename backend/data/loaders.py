@@ -87,11 +87,22 @@ def _local_csv_frequency(index: pd.DatetimeIndex) -> str:
 
 def _parse_payload(raw: bytes, source, url: str) -> tuple[pd.DataFrame, str]:
     if source.kind == "yield":
-        frame = pd.read_csv(io.BytesIO(raw), na_values=".")
+        frame = pd.read_csv(io.BytesIO(raw), na_values=[".", ""])
         if len(frame.columns) < 2:
             raise ValueError("Yield provider returned a CSV without date and value columns")
         frame = frame.rename(columns={frame.columns[0]: "Date", frame.columns[1]: "Value"})
         frame["ValueDecimal"] = pd.to_numeric(frame["Value"], errors="coerce") / 100
+        return frame, "daily"
+
+    if source.kind == "fx":
+        frame = pd.read_csv(io.BytesIO(raw), na_values=[".", ""], encoding="utf-8-sig")
+        if len(frame.columns) != 2:
+            raise ValueError(
+                "FX reference-rate provider must return exactly one date column and one rate column; "
+                f"received {list(frame.columns)!r}"
+            )
+        frame = frame.rename(columns={frame.columns[0]: "Date", frame.columns[1]: "Close"})
+        frame["Close"] = pd.to_numeric(frame["Close"], errors="coerce")
         return frame, "daily"
 
     if b'"chart"' in raw[:100] or b"chart" in raw[:300]:
