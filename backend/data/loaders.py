@@ -87,7 +87,7 @@ def _local_csv_frequency(index: pd.DatetimeIndex) -> str:
         return "quarterly"
     if inferred.startswith(("A", "Y", "YE", "YS", "BA", "BY")):
         return "annual"
-    return inferred
+    return str(inferred)
 
 
 def _parse_payload(raw: bytes, source, url: str) -> tuple[pd.DataFrame, str]:
