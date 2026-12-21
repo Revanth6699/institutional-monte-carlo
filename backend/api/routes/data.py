@@ -153,6 +153,10 @@ def ingest(req: IngestRequest):
         quality = validate_market_data(frame)
         if meta.get("invalid_timestamp_rows", 0):
             quality["warnings"].append(f"invalid_timestamp_rows:{meta['invalid_timestamp_rows']}")
+        if meta.get("provider_empty_rows_excluded", 0):
+            quality["warnings"].append(
+                f"provider_empty_rows_excluded:{meta['provider_empty_rows_excluded']}"
+            )
         STATE[req.asset_id] = frame
         serialize_parquet(frame, settings.data_dir / "processed" / f"{req.asset_id.lower()}_market_data.parquet", meta)
         if "Close" in frame and quality["valid"]:
