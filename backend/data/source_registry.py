@@ -20,7 +20,12 @@ SOURCES = {
         "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?period1=0&period2=4102444800&interval=1d&events=history",
     ),
     "DGS10": Source(
-        "DGS10", "US 10-Year Treasury Yield", "USD", "yield", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+        "DGS10",
+        "US 10-Year Treasury Yield",
+        "USD",
+        "yield",
+        "https://eco3min.fr/dataset/us-10y-treasury-yield.csv",
+        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10",
     ),
     "SP500": Source(
         "^GSPC",
@@ -36,15 +41,14 @@ SOURCES = {
         "USD",
         "future",
         "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?period1=0&period2=4102444800&interval=1d&events=history",
-        "https://stooq.com/q/d/l/?s=gc.f&i=d",
     ),
     "USDINR": Source(
         "INR=X",
         "USD/INR",
         "INR per USD",
         "fx",
-        "https://query1.finance.yahoo.com/v8/finance/chart/INR%3DX?period1=0&period2=4102444800&interval=1d&events=history",
-        "https://stooq.com/q/d/l/?s=usdinr&i=d",
+        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXINUS",
+        "https://eco3min.fr/dataset/usd-inr-exchange-rate.csv",
     ),
 }
 
