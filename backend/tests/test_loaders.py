@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from backend.data.loaders import load_asset
 import pytest
+from backend.data.loaders import load_asset
 
 
 def test_local_csv_import_preserves_raw_source(tmp_path: Path):
