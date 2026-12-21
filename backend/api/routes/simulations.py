@@ -3,7 +3,6 @@ import time
 from uuid import uuid4
 
 import joblib
-
 import numpy as np
 from fastapi import APIRouter, HTTPException
 

@@ -1,5 +1,4 @@
 import numpy as np
-
 from backend.engine.simulator import simulate_regime_switching
 
 
@@ -14,6 +13,7 @@ def test_regime_switching_paths_and_occupancy():
 
 def test_hmm_parameters_are_annualized_for_regime_simulation():
     from types import SimpleNamespace
+
     from backend.ml_models.regime_hmm import RegimeHMM
 
     hmm = RegimeHMM(n_states=2)
@@ -37,8 +37,8 @@ def test_hmm_parameters_are_annualized_for_regime_simulation():
 
 
 def test_regime_simulation_uses_saved_hmm_when_parameters_are_omitted(monkeypatch, tmp_path):
-    from backend.api.schemas import SimulationRequest
     from backend.api.routes import simulations
+    from backend.api.schemas import SimulationRequest
 
     class SavedHMM:
         def simulation_parameters(self, n_assets):
