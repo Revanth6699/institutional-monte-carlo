@@ -102,7 +102,6 @@ def test_provider_failures_report_primary_and_fallback(monkeypatch, tmp_path: Pa
         load_asset("SP500", tmp_path / "raw")
 
 
-
 def test_stooq_csv_normalizes_lowercase_ohlcv_columns():
     from backend.data.loaders import _parse_payload
     from backend.data.source_registry import SOURCES
@@ -129,3 +128,58 @@ def test_stooq_no_data_response_is_rejected():
             SOURCES["SP500"],
             "https://stooq.com/q/d/l/?s=%5Espx&i=d",
         )
+
+
+def test_fred_fx_series_is_normalized_to_close_only():
+    from backend.data.loaders import _parse_payload
+    from backend.data.source_registry import SOURCES
+
+    raw = (
+        b"observation_date,DEXINUS\n"
+        b"2024-01-02,83.12\n"
+        b"2024-01-03,.\n"
+        b"2024-01-04,83.25\n"
+    )
+    frame, frequency = _parse_payload(
+        raw, SOURCES["USDINR"], SOURCES["USDINR"].primary_url
+    )
+
+    assert frame["Close"].iloc[0] == 83.12
+    assert frame["Close"].isna().iloc[1]
+    assert frame["Close"].iloc[2] == 83.25
+    assert frequency == "daily"
+
+
+def test_fx_mirror_fallback_preserves_close_only_series(monkeypatch, tmp_path: Path):
+    from backend.data import loaders
+    from backend.data.source_registry import SOURCES
+
+    raw = b"date,usd_inr\n2024-01-02,83.12\n2024-01-03,83.25\n"
+    responses = iter([RuntimeError("FRED unavailable"), raw])
+
+    def fake_get(url, timeout):
+        value = next(responses)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    monkeypatch.setattr(loaders, "_get", fake_get)
+    frame, meta = load_asset("USDINR", tmp_path / "raw")
+
+    assert frame["Close"].tolist() == [83.12, 83.25]
+    assert list(frame.columns) == ["Close"]
+    assert meta["source"] == SOURCES["USDINR"].fallback_url
+    assert meta["frequency"] == "daily"
+
+
+def test_dgs10_mirror_csv_parses_as_decimal_yield():
+    from backend.data.loaders import _parse_payload
+    from backend.data.source_registry import SOURCES
+
+    raw = b"date,dgs10\n2024-01-02,4.10\n2024-01-03,4.05\n"
+    frame, frequency = _parse_payload(
+        raw, SOURCES["DGS10"], SOURCES["DGS10"].primary_url
+    )
+
+    assert frame["ValueDecimal"].tolist() == [0.041, 0.0405]
+    assert frequency == "daily"
