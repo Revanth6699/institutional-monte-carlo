@@ -91,9 +91,7 @@ def _persist_collection():
             "assets": list(price_frames),
         }
         serialize_parquet(prices, processed / f"market_data{suffix}.parquet", meta)
-        valuation_prices, availability = align_market_prices(
-            {key: prices[key] for key in prices.columns}
-        )
+        valuation_prices, availability = align_market_prices({key: prices[key] for key in prices.columns})
         returns = log_returns(valuation_prices)
         serialize_parquet(
             returns,

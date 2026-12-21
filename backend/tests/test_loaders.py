@@ -93,9 +93,7 @@ def test_yahoo_empty_price_bars_are_excluded_and_audited(monkeypatch, tmp_path: 
     assert meta["provider_rows"] == 3
     assert meta["provider_empty_rows_excluded"] == 1
     assert meta["provider_empty_row_dates"] == ["2024-01-04"]
-    assert frame.index.tolist() == list(
-        pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True)
-    )
+    assert frame.index.tolist() == list(pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True))
 
     raw_files = list((tmp_path / "raw").glob("*_raw.json"))
     assert len(raw_files) == 1
@@ -112,11 +110,7 @@ def test_yahoo_monthly_response_is_rejected():
 def test_monthly_yahoo_response_uses_stooq_fallback(monkeypatch, tmp_path: Path):
     from backend.data import loaders
 
-    fallback_csv = (
-        b"Date,Open,High,Low,Close,Volume\n"
-        b"2024-01-02,100,102,99,101,1000\n"
-        b"2024-01-03,101,103,100,102,1100\n"
-    )
+    fallback_csv = b"Date,Open,High,Low,Close,Volume\n2024-01-02,100,102,99,101,1000\n2024-01-03,101,103,100,102,1100\n"
     responses = iter([_yahoo_payload("1mo"), fallback_csv])
     monkeypatch.setattr(loaders, "_get", lambda url, timeout: next(responses))
 
@@ -143,13 +137,8 @@ def test_stooq_csv_normalizes_lowercase_ohlcv_columns():
     from backend.data.loaders import _parse_payload
     from backend.data.source_registry import SOURCES
 
-    raw = (
-        b"Date,open,high,low,close,volume\n"
-        b"2024-01-02,100,102,99,101,1000\n"
-    )
-    frame, frequency = _parse_payload(
-        raw, SOURCES["SP500"], "https://stooq.com/q/d/l/?s=%5Espx&i=d"
-    )
+    raw = b"Date,open,high,low,close,volume\n2024-01-02,100,102,99,101,1000\n"
+    frame, frequency = _parse_payload(raw, SOURCES["SP500"], "https://stooq.com/q/d/l/?s=%5Espx&i=d")
 
     assert {"Open", "High", "Low", "Close", "Volume"}.issubset(frame.columns)
     assert frequency == "daily"
@@ -171,15 +160,8 @@ def test_fred_fx_series_is_normalized_to_close_only():
     from backend.data.loaders import _parse_payload
     from backend.data.source_registry import SOURCES
 
-    raw = (
-        b"observation_date,DEXINUS\n"
-        b"2024-01-02,83.12\n"
-        b"2024-01-03,.\n"
-        b"2024-01-04,83.25\n"
-    )
-    frame, frequency = _parse_payload(
-        raw, SOURCES["USDINR"], SOURCES["USDINR"].primary_url
-    )
+    raw = b"observation_date,DEXINUS\n2024-01-02,83.12\n2024-01-03,.\n2024-01-04,83.25\n"
+    frame, frequency = _parse_payload(raw, SOURCES["USDINR"], SOURCES["USDINR"].primary_url)
 
     assert frame["Close"].iloc[0] == 83.12
     assert frame["Close"].isna().iloc[1]
