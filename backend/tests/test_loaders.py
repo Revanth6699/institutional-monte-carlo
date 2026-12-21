@@ -180,5 +180,5 @@ def test_dgs10_mirror_csv_parses_as_decimal_yield():
         raw, SOURCES["DGS10"], SOURCES["DGS10"].primary_url
     )
 
-    assert frame["ValueDecimal"].tolist() == [0.041, 0.0405]
+    assert frame["ValueDecimal"].tolist() == pytest.approx([0.041, 0.0405])
     assert frequency == "daily"
