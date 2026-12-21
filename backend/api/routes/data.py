@@ -177,7 +177,17 @@ def ingest(req: IngestRequest):
 
 @router.get("/quality")
 def quality():
-    return {k: validate_market_data(v) for k, v in STATE.items()}
+    results = {}
+    for key, frame in STATE.items():
+        result = validate_market_data(frame)
+        invalid_timestamps = frame.attrs.get("invalid_timestamp_rows", 0)
+        if invalid_timestamps:
+            result["warnings"].append(f"invalid_timestamp_rows:{invalid_timestamps}")
+        excluded_empty_rows = frame.attrs.get("provider_empty_rows_excluded", 0)
+        if excluded_empty_rows:
+            result["warnings"].append(f"provider_empty_rows_excluded:{excluded_empty_rows}")
+        results[key] = result
+    return results
 
 
 @router.get("/drift")
