@@ -91,7 +91,9 @@ def _persist_collection():
             "assets": list(price_frames),
         }
         serialize_parquet(prices, processed / f"market_data{suffix}.parquet", meta)
-        valuation_prices, availability = align_market_prices({key: prices[key] for key in prices.columns})
+        valuation_prices, availability = align_market_prices(
+            {key: prices[key] for key in prices.columns}
+        )
         returns = log_returns(valuation_prices)
         serialize_parquet(
             returns,
@@ -154,9 +156,7 @@ def ingest(req: IngestRequest):
         if meta.get("invalid_timestamp_rows", 0):
             quality["warnings"].append(f"invalid_timestamp_rows:{meta['invalid_timestamp_rows']}")
         if meta.get("provider_empty_rows_excluded", 0):
-            quality["warnings"].append(
-                f"provider_empty_rows_excluded:{meta['provider_empty_rows_excluded']}"
-            )
+            quality["warnings"].append(f"provider_empty_rows_excluded:{meta['provider_empty_rows_excluded']}")
         STATE[req.asset_id] = frame
         serialize_parquet(frame, settings.data_dir / "processed" / f"{req.asset_id.lower()}_market_data.parquet", meta)
         if "Close" in frame and quality["valid"]:

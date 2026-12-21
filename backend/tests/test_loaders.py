@@ -58,9 +58,7 @@ def test_yahoo_daily_bars_use_exchange_local_calendar_date():
     from backend.data.loaders import _yahoo_chart
 
     frame = _yahoo_chart(_yahoo_payload())
-    assert frame.index.tolist() == list(
-        pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True)
-    )
+    assert frame.index.tolist() == list(pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True))
     assert frame.attrs["frequency"] == "daily"
 
 
@@ -71,9 +69,7 @@ def _yahoo_payload_with_empty_bar() -> bytes:
 
     payload = json.loads(_yahoo_payload())
     result = payload["chart"]["result"][0]
-    result["timestamp"].append(
-        int(pd.Timestamp("2024-01-04 00:00:00", tz="Asia/Kolkata").timestamp())
-    )
+    result["timestamp"].append(int(pd.Timestamp("2024-01-04 00:00:00", tz="Asia/Kolkata").timestamp()))
     quote = result["indicators"]["quote"][0]
     for values in quote.values():
         values.append(None)
@@ -218,9 +214,7 @@ def test_dgs10_mirror_csv_parses_as_decimal_yield():
     from backend.data.source_registry import SOURCES
 
     raw = b"date,dgs10\n2024-01-02,4.10\n2024-01-03,4.05\n"
-    frame, frequency = _parse_payload(
-        raw, SOURCES["DGS10"], SOURCES["DGS10"].primary_url
-    )
+    frame, frequency = _parse_payload(raw, SOURCES["DGS10"], SOURCES["DGS10"].primary_url)
 
     assert frame["ValueDecimal"].tolist() == pytest.approx([0.041, 0.0405])
     assert frequency == "daily"

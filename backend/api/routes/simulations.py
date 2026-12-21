@@ -1,8 +1,8 @@
 import json
 import time
+from uuid import uuid4
 
 import joblib
-from uuid import uuid4
 
 import numpy as np
 from fastapi import APIRouter, HTTPException

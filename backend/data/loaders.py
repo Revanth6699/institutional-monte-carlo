@@ -34,9 +34,7 @@ def _yahoo_chart(payload: bytes) -> pd.DataFrame:
     result = obj["chart"]["result"][0]
     granularity = result.get("meta", {}).get("dataGranularity")
     if granularity != "1d":
-        raise ValueError(
-            f"Yahoo returned {granularity!r} data; expected daily ('1d')"
-        )
+        raise ValueError(f"Yahoo returned {granularity!r} data; expected daily ('1d')")
 
     q = result["indicators"]["quote"][0]
     exchange_timezone = result.get("meta", {}).get("exchangeTimezoneName", "UTC")
@@ -161,9 +159,7 @@ def load_asset(
         for url, provider in candidates:
             try:
                 candidate_raw = _get(url, timeout)
-                candidate_frame, candidate_frequency = _parse_payload(
-                    candidate_raw, source, url
-                )
+                candidate_frame, candidate_frequency = _parse_payload(candidate_raw, source, url)
                 candidate_columns = {str(column).strip().lower() for column in candidate_frame.columns}
                 required_column = "valuedecimal" if source.kind == "yield" else "close"
                 if required_column not in candidate_columns:
@@ -187,10 +183,7 @@ def load_asset(
                 candidate_raw = b""
 
         if frame is None:
-            raise RuntimeError(
-                f"Unable to load {asset_id} from configured providers: "
-                + " | ".join(errors)
-            )
+            raise RuntimeError(f"Unable to load {asset_id} from configured providers: " + " | ".join(errors))
 
     if "Date" in frame.columns:
         frame = frame.set_index("Date")

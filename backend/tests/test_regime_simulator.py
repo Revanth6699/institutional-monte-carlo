@@ -1,4 +1,5 @@
 import numpy as np
+
 from backend.engine.simulator import simulate_regime_switching
 
 
@@ -9,7 +10,6 @@ def test_regime_switching_paths_and_occupancy():
     assert r["paths"].shape == (100, 21, 1)
     assert np.all(r["paths"] > 0)
     assert np.isclose(r["occupancy"].sum(), 1)
-
 
 
 def test_hmm_parameters_are_annualized_for_regime_simulation():
@@ -27,8 +27,11 @@ def test_hmm_parameters_are_annualized_for_regime_simulation():
 
     params = hmm.simulation_parameters(1)
 
-    assert np.allclose(params["regime_state_drifts"], [[(0.001 + 0.5 * 0.0004) * 252], [(-0.002 + 0.5 * 0.0009) * 252]])
-    assert np.allclose(params["regime_state_covariances"], [[ [0.0004 * 252] ], [ [0.0009 * 252] ]])
+    assert np.allclose(
+        params["regime_state_drifts"],
+        [[(0.001 + 0.5 * 0.0004) * 252], [(-0.002 + 0.5 * 0.0009) * 252]],
+    )
+    assert np.allclose(params["regime_state_covariances"], [[[0.0004 * 252]], [[0.0009 * 252]]])
     assert np.allclose(params["regime_transition_matrix"], [[0.9, 0.1], [0.2, 0.8]])
     assert np.allclose(params["regime_initial_probabilities"], [0.6, 0.4])
 
