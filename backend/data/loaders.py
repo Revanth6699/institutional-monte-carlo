@@ -62,7 +62,14 @@ def _yahoo_chart(payload: bytes) -> pd.DataFrame:
             "adjclose": "Adj Close",
         }
     )
+    provider_rows = len(frame)
+    empty_price_bar = frame[["Open", "High", "Low", "Close"]].isna().all(axis=1)
+    empty_dates = frame.index[empty_price_bar]
+    frame = frame.loc[~empty_price_bar].copy()
     frame.attrs["frequency"] = "daily"
+    frame.attrs["provider_rows"] = provider_rows
+    frame.attrs["provider_empty_rows_excluded"] = int(empty_price_bar.sum())
+    frame.attrs["provider_empty_row_dates"] = [date.strftime("%Y-%m-%d") for date in empty_dates]
     return frame
 
 
@@ -206,6 +213,9 @@ def load_asset(
         "source": provenance,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "rows": len(frame),
+        "provider_rows": int(frame.attrs.get("provider_rows", len(frame))),
+        "provider_empty_rows_excluded": int(frame.attrs.get("provider_empty_rows_excluded", 0)),
+        "provider_empty_row_dates": list(frame.attrs.get("provider_empty_row_dates", [])),
         "start": str(frame.index.min()) if len(frame) else None,
         "end": str(frame.index.max()) if len(frame) else None,
         "frequency": frequency,
