@@ -64,6 +64,48 @@ def test_yahoo_daily_bars_use_exchange_local_calendar_date():
     assert frame.attrs["frequency"] == "daily"
 
 
+def _yahoo_payload_with_empty_bar() -> bytes:
+    import json
+
+    import pandas as pd
+
+    payload = json.loads(_yahoo_payload())
+    result = payload["chart"]["result"][0]
+    result["timestamp"].append(
+        int(pd.Timestamp("2024-01-04 00:00:00", tz="Asia/Kolkata").timestamp())
+    )
+    quote = result["indicators"]["quote"][0]
+    for values in quote.values():
+        values.append(None)
+    result["indicators"]["adjclose"][0]["adjclose"].append(None)
+    return json.dumps(payload).encode()
+
+
+def test_yahoo_empty_price_bars_are_excluded_and_audited(monkeypatch, tmp_path: Path):
+    import json
+
+    import pandas as pd
+    from backend.data import loaders
+
+    payload = _yahoo_payload_with_empty_bar()
+    monkeypatch.setattr(loaders, "_get", lambda url, timeout: payload)
+
+    frame, meta = load_asset("NIFTY50", tmp_path / "raw")
+
+    assert len(frame) == 2
+    assert meta["rows"] == 2
+    assert meta["provider_rows"] == 3
+    assert meta["provider_empty_rows_excluded"] == 1
+    assert meta["provider_empty_row_dates"] == ["2024-01-04"]
+    assert frame.index.tolist() == list(
+        pd.to_datetime(["2024-01-02", "2024-01-03"], utc=True)
+    )
+
+    raw_files = list((tmp_path / "raw").glob("*_raw.json"))
+    assert len(raw_files) == 1
+    assert json.loads(raw_files[0].read_text()) == json.loads(payload)
+
+
 def test_yahoo_monthly_response_is_rejected():
     from backend.data.loaders import _yahoo_chart
 
