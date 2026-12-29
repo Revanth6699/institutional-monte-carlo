@@ -199,7 +199,7 @@ $$
 where $s_r$ is the sample standard deviation of daily log returns. The asset correlation matrix is estimated from synchronized return observations:
 
 $$
-\widehat{\rho}_{ij}=\operatorname{Corr}(r_i,r_j)
+\widehat{\rho}_{ij}=\mathrm{Corr}(r_i,r_j)
 $$
 
 **Where used:** market-data analytics and the parameter estimation feeding the GBM simulation.
@@ -215,7 +215,7 @@ $$
 For correlated assets, Brownian shocks satisfy:
 
 $$
-\operatorname{Corr}(dW_i,dW_j)=\rho_{ij}
+\mathrm{Corr}(dW_i,dW_j)=\rho_{ij}
 $$
 
 The implemented discrete log-price increment is:
@@ -263,7 +263,7 @@ $$
 The number of jumps follows:
 
 $$
-N_i(\Delta t)\sim\operatorname{Poisson}(\lambda\Delta t)
+N_i(\Delta t)\sim\mathrm{Poisson}(\lambda\Delta t)
 $$
 
 Individual log-jump sizes are sampled as:
@@ -381,7 +381,7 @@ $$
 Each state emits a feature vector $x_t$ under a Gaussian distribution. The implemented HMM uses diagonal emission covariance:
 
 $$
-x_t\mid z_t=k\sim N(m_k,\operatorname{diag}(v_k))
+x_t\mid z_t=k\sim N(m_k,\mathrm{diag}(v_k))
 $$
 
 The feature vector contains the synchronized asset log returns and a rolling measure derived from their cross-sectional squared returns. The fitted states are ordered by ascending covariance trace for consistent presentation.
@@ -399,7 +399,7 @@ For regime-conditioned simulation, state-specific daily means and covariance est
 
 $$
 \mu_{k,ann}=
-252\left(m_{k,returns}+\frac{1}{2}\operatorname{diag}(\Sigma_{k,returns})\right),
+252\left(m_{k,returns}+\frac{1}{2}\mathrm{diag}(\Sigma_{k,returns})\right),
 \qquad
 \Sigma_{k,ann}=252\Sigma_{k,returns}
 $$
@@ -411,7 +411,7 @@ $$
 The copula fitting routine first converts each asset's observations to rank-based pseudo-observations:
 
 $$
-u_{t,j}=\frac{\operatorname{rank}(x_{t,j})-0.5}{T}
+u_{t,j}=\frac{\mathrm{rank}(x_{t,j})-0.5}{T}
 $$
 
 For a Gaussian copula, these are transformed to normal scores:
@@ -479,7 +479,7 @@ The pricing engines pair Gaussian shocks $Z$ and $-Z$. They also use an independ
 $$
 X_{adj}=X-\beta(Y-E[Y]),
 \qquad
-\beta=\frac{\operatorname{Cov}(X,Y)}{\operatorname{Var}(Y)}
+\beta=\frac{\mathrm{Cov}(X,Y)}{\mathrm{Var}(Y)}
 $$
 
 The European pricer uses the discounted terminal underlying as its control. The Asian pricer uses a geometric-average Asian payoff, and the barrier pricer uses a vanilla European payoff.
@@ -608,9 +608,9 @@ where the rate shock $\Delta y$ is converted from basis points to decimal units.
 $$
 \Sigma_{stress}
 =
-\operatorname{diag}(\sigma_{stress})\,
+\mathrm{diag}(\sigma_{stress})\,
 \rho_{stress}\,
-\operatorname{diag}(\sigma_{stress})
+\mathrm{diag}(\sigma_{stress})
 $$
 
 The stressed parametric CVaR uses the normal-tail expression:
