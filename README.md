@@ -160,7 +160,7 @@ The implementation includes multiple model families so that simulation and risk 
 - **Pricing:** Black–Scholes–Merton valuation and Greeks, with Monte Carlo methods for supported path-dependent contracts.
 - **Risk measurement:** historical and parametric VaR, Expected Shortfall, drawdown, component volatility attribution, and Kupiec/Christoffersen backtests.
 
-For assumptions, conventions, and model boundaries, see [Mathematical Conventions](docs/MATHEMATICAL_CONVENTIONS.md).
+For the component responsibilities, request lifecycle, data flow, and deployment topology, see [System Architecture](docs/ARCHITECTURE.md). For assumptions, conventions, and model boundaries, see [Mathematical Conventions](docs/MATHEMATICAL_CONVENTIONS.md).
 
 ## API and research workflows
 
