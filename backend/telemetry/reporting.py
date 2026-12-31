@@ -32,6 +32,33 @@ def _flatten(payload: dict, prefix: str = "") -> list[tuple[str, str]]:
     return rows
 
 
+def _flatten_for_pdf(payload: dict, prefix: str = "") -> list[tuple[str, str]]:
+    """Flatten report data while keeping long scalar series compact in PDF tables."""
+    rows = []
+    for key, value in payload.items():
+        path = f"{prefix}.{key}" if prefix else str(key)
+        if isinstance(value, dict):
+            if value:
+                rows.extend(_flatten_for_pdf(value, path))
+            else:
+                rows.append((path, "{}"))
+        elif isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+            for index, item in enumerate(value):
+                rows.extend(_flatten_for_pdf(item, f"{path}[{index}]"))
+        elif isinstance(value, list) and len(value) > 20:
+            preview = {
+                "observation_count": len(value),
+                "first_values": value[:3],
+                "last_values": value[-3:],
+            }
+            rows.append((path, json.dumps(preview, ensure_ascii=False, default=str)))
+        elif isinstance(value, (dict, list)):
+            rows.append((path, json.dumps(value, ensure_ascii=False, default=str)))
+        else:
+            rows.append((path, str(value)))
+    return rows
+
+
 def build_report(payload: dict, format: str = "pdf") -> tuple[bytes, str]:
     rows = _flatten(payload)
     if format == "json":
@@ -45,6 +72,7 @@ def build_report(payload: dict, format: str = "pdf") -> tuple[bytes, str]:
     if format != "pdf":
         raise ValueError("format must be pdf, csv or json")
 
+    pdf_rows = _flatten_for_pdf(payload)
     buffer = io.BytesIO()
     document = SimpleDocTemplate(
         buffer,
@@ -73,7 +101,7 @@ def build_report(payload: dict, format: str = "pdf") -> tuple[bytes, str]:
             Paragraph("<b>Executed result</b>", styles["BodyText"]),
         ]
     ]
-    for field, value in rows:
+    for field, value in pdf_rows:
         table_rows.append(
             [
                 Paragraph(escape(field), styles["BodyText"]),
