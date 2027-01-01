@@ -1,61 +1,85 @@
 # Build and Verification Record
 
-## Verified revision
+## Verified source revision
 
+- Repository: `Revanth6699/institutional-monte-carlo`
 - Branch: `main`
-- Revision: `dc3d90357995d72a83f5bf67d47535a39630d23d`
-- Automated workflow: [Project verification](https://github.com/Revanth6699/institutional-monte-carlo/actions/runs/50375666447)
-- Runtime targets: Python 3.11 and Node.js 22
+- Source revision verified: `60f1a22aa13f04b17d68bc5c823a93d8c763ec86`
+- GitHub Actions run: [Project CI — run #135](https://github.com/Revanth6699/institutional-monte-carlo/actions/runs/52921567697)
+- Runtime targets: Python 3.11 in CI; local backend tests run in the project's Windows virtual environment.
+
+This record describes verification performed against source revision `60f1a22`. The documentation update that creates this record is a separate commit and does not change the verified application source.
 
 ## Automated verification
 
-All jobs passed on the verified revision.
+### Local backend tests
+
+Executed from the repository root:
+
+```powershell
+python -m pytest backend/tests -q
+```
+
+Result: **67 passed, 0 failed**.
+
+The run emitted third-party deprecation and future-compatibility warnings from Starlette/httpx, statsmodels, and hmmlearn. They did not fail the test suite.
+
+### GitHub Actions
+
+All jobs passed on source revision `60f1a22` in [run #135](https://github.com/Revanth6699/institutional-monte-carlo/actions/runs/52921567697):
 
 | Check | Result |
-|---|---:|
-| Ruff lint | Passed |
-| Ruff formatting | Passed; 86 backend files |
-| mypy | Passed; 86 source files |
-| Backend pytest suite | 57 passed |
+| --- | --- |
+| Backend Ruff lint | Passed |
+| Backend Ruff formatting | Passed |
+| Backend static typing (mypy) | Passed |
+| Backend automated tests | Passed |
 | Frontend ESLint | Passed |
-| Frontend TypeScript and Vite production build | Passed |
-| Docker backend image | Built successfully |
-| Docker frontend image | Built successfully |
+| Frontend TypeScript and production build | Passed |
+| Docker backend image build | Passed |
+| Docker frontend image build | Passed |
 
-The test suite covers the existing API and quantitative components plus common-calendar alignment, exchange-local Yahoo date normalization, FX forward-fill and overlap handling, provider missing-value validation, log/simple return consistency, historical stress replay, multi-factor stress, surrogate target generation and training/inference, and data-driven research report assembly.
+## Runtime verification
 
-Third-party deprecation/future warnings remain in the test environment; they did not fail the suite.
+The following manual API-level checks were performed against the locally running backend.
 
-## Implemented data workflow
+### Derivatives pricing
 
-The Market Data page can ingest all configured historical sources:
+A European call request was executed with spot 100, strike 100, one-year maturity, 3% rate, 20% volatility, 100,000 paths, and seed 42.
 
-- NIFTY 50: Yahoo Finance
-- 10-year US Treasury yield: FRED DGS10
-- S&P 500: Stooq
-- Gold Futures: Stooq
-- USD/INR: Stooq
+- Monte Carlo price: 9.409708
+- Analytical Black–Scholes–Merton price: 9.413403
+- Absolute pricing difference: 0.003695 (approximately 0.0393%)
+- The analytical value was inside the reported Monte Carlo 95% confidence interval.
+- Antithetic variates and the control variate were active.
 
-Yahoo daily bars are normalized to the exchange-local session date before being represented at UTC midnight. Multi-market price series are outer-joined and forward-filled on the common valuation calendar, with an observation-availability mask retained. USD/INR conversion is forward-filled across nonmatching calendars and starts only where both price and FX coverage overlap. FRED missing-value markers are retained as missing observations rather than treated as infinite values.
+This is a successful validation run for the tested European call input; it is not a universal accuracy guarantee or a test of every option configuration.
 
-Model calibration uses log returns. Portfolio PnL, historical replay and factor-stress calculations use simple returns derived from log returns with `expm1`.
+### Multi-asset simulation and portfolio report
 
-## Implemented quantitative workflows
+A two-asset NIFTY50/SP500 simulation was executed with 10,000 paths, a 252-day horizon, and seed 42.
 
-- Persistent three-state HMM model artifacts.
-- LightGBM Latin-hypercube training API with parametric portfolio CVaR and Black–Scholes–Merton Delta/Gamma targets, held-out validation metrics, inference timing and persisted model artifacts.
-- Rolling historical portfolio stress replay.
-- Rate, FX, volatility, correlation and liquidity factor stress, with explicit per-asset duration, FX-beta and liquidity-haircut inputs.
-- Market-data-driven portfolio risk and VaR backtesting.
-- Research report assembly from ingested market data, calibration, portfolio risk, macro observations, model status, historical replay and an optional saved simulation summary.
-- PDF, CSV and JSON report exports.
+- Simulation status: completed.
+- The empirical cross-asset correlation matrix was supplied to the simulation; its off-diagonal correlation was approximately 0.1354.
+- A research report was generated with portfolio weights of 60% NIFTY50 and 40% SP500 and capital of 1,000,000.
+- The report included portfolio risk statistics and the associated simulation summary.
 
-## Remaining verification boundary
+This verifies the tested two-asset workflow, not every possible portfolio, calendar, or correlation configuration.
 
-The automated workflow verifies code, tests, frontend compilation and Docker image builds. It does **not** execute live downloads from Yahoo Finance, FRED or Stooq. Provider availability, rate limits and the actual current downloaded observations must be checked by running the one-click ingestion in the local application.
+### Report exports
 
-The DGS10 series is a 10-year constant-maturity yield proxy, not a complete risk-free yield curve. Rate duration, FX beta and liquidity haircuts in factor stress are explicit researcher inputs; they are not automatically inferred from portfolio holdings.
+- PDF research report generated and its PDF file signature checked.
+- CSV research report generated; 149 rows were read, and all 4,724 historical drawdown values were confirmed present.
+- JSON research report generated and inspected.
 
-The frontend pages are linted and production-built, but the workflow does not perform screenshot-based visual regression against every chart, heatmap and historical timeline in the original master prompt. Final visual parity still requires manual review in the running application. The European pricing error target is not enforced as a universal 0.10% pass/fail threshold; Monte Carlo error estimates and confidence intervals remain the appropriate run-level diagnostics.
+## Verification boundary and limitations
 
-No Cloudflare deployment or public production deployment is included in this verification record. The project remains ready for local data-driven end-to-end testing before deployment integration.
+- Automated CI checks code quality, typing, tests, frontend compilation, and Docker image builds. It does not prove production-scale performance or exhaustive correctness.
+- Manual runtime checks cover the specific requests and configurations recorded above, not every API route, input combination, pricing model, or failure mode.
+- CI does not guarantee that live Yahoo Finance, FRED, or Stooq downloads will succeed. Provider availability, rate limits, and downloaded observations depend on those external services.
+- Multi-market calendars are aligned using the implemented forward-fill and observation-availability conventions. Carried-forward values should not be interpreted as fresh market observations.
+- The DGS10 series is a 10-year constant-maturity yield proxy, not a complete risk-free yield curve.
+- Rate duration, FX beta, and liquidity haircuts in factor stress are explicit researcher inputs; they are not automatically inferred from portfolio holdings.
+- GOLD data previously failed the OHLC relationship quality check; do not treat that dataset as validated without correcting and rechecking it.
+- The project is a quantitative research and software-engineering system. It is not a trading system, investment advice, or a production-readiness certification.
+
