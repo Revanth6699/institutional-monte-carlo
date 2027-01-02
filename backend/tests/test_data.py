@@ -12,6 +12,32 @@ def test_validation_and_returns():
     assert len(log_returns(f.Close)) == 2
 
 
+def test_open_above_high_is_invalid_ohlc():
+    frame = pd.DataFrame({"Open": [111.0], "High": [110.0], "Low": [90.0], "Close": [100.0]})
+    result = validate_market_data(frame)
+    assert not result["valid"]
+    assert "invalid_ohlc_relationship" in result["issues"]
+
+
+def test_open_below_low_is_invalid_ohlc():
+    frame = pd.DataFrame({"Open": [89.0], "High": [110.0], "Low": [90.0], "Close": [100.0]})
+    result = validate_market_data(frame)
+    assert not result["valid"]
+    assert "invalid_ohlc_relationship" in result["issues"]
+
+
+def test_open_at_high_or_low_is_valid_ohlc():
+    frame = pd.DataFrame(
+        {
+            "Open": [110.0, 90.0],
+            "High": [110.0, 110.0],
+            "Low": [90.0, 90.0],
+            "Close": [100.0, 100.0],
+        }
+    )
+    assert validate_market_data(frame)["valid"]
+
+
 def test_missing_price_observation_does_not_create_a_return_across_the_gap():
     prices = pd.Series([100.0, np.nan, 121.0], index=pd.date_range("2024-01-01", periods=3))
     assert len(log_returns(prices)) == 0
