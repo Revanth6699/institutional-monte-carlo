@@ -139,3 +139,21 @@ tr:last-child td { border-bottom: 0; }
 }
 @media (max-width: 420px) { .metric-grid { grid-template-columns: 1fr; } .metric { min-height: 104px; } .data-row { align-items: flex-start; flex-direction: column; gap: 7px; } .data-row > span { text-align: left; } .actions { align-items: stretch; } .actions button { flex: 1 1 auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
+
+
+/* Regime Analysis form alignment and asset selection */
+.regime-field { margin: 11px 0 15px; }
+.regime-field-label { display: block; margin-bottom: 8px; color: var(--text-secondary); font-size: 10px; font-weight: 650; }
+.asset-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 9px; }
+.asset-option { display: flex; min-width: 0; min-height: 42px; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); cursor: pointer; }
+.asset-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.asset-option input[type="checkbox"] { width: 16px; min-width: 16px; min-height: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); }
+.asset-option span { min-width: 0; color: var(--text); font-size: 11px; line-height: 1.4; }
+.asset-option small { color: var(--text-muted); font-size: 10px; }
+.regime-actions { align-items: center; }
+.regime-help { margin: 0 0 10px; }
+.regime-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; }
+@media (max-width: 760px) {
+  .regime-form-grid { grid-template-columns: 1fr; }
+  .regime-actions { align-items: stretch; }
+}
