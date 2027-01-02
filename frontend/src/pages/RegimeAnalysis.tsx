@@ -36,7 +36,12 @@ export default function RegimeAnalysis() {
 
   useEffect(() => {
     getAssets()
-      .then(response => setAssets(response.assets.filter((asset: any) => asset.kind !== 'yield' && asset.kind !== 'fx')))
+      .then(response => {
+        const priceAssets = response.assets.filter((asset: any) => asset.kind !== 'yield' && asset.kind !== 'fx');
+        setAssets(priceAssets);
+        const defaultAsset = priceAssets.find((asset: any) => asset.id === 'NIFTY50') || priceAssets[0];
+        if (defaultAsset) setSelected(current => current.length ? current : [defaultAsset.id]);
+      })
       .catch((e: any) => setError(e.response?.data?.detail || e.message));
   }, []);
 
@@ -103,12 +108,23 @@ export default function RegimeAnalysis() {
       </div>
       <Notice error={error} loading={busy} />
       <Panel title="Load actual market returns" subtitle="Fetch synchronized decimal log returns from ingested historical datasets">
-        <label>
-          Price assets
-          <select multiple value={selected} onChange={event => setSelected(Array.from(event.target.selectedOptions, option => option.value))}>
-            {assets.map(asset => <option key={asset.id} value={asset.id}>{asset.name} ({asset.id})</option>)}
-          </select>
-        </label>
+        <div className="regime-field">
+          <span className="regime-field-label">Price assets</span>
+          <div className="asset-picker" role="group" aria-label="Select price assets">
+            {assets.map(asset => (
+              <label className="asset-option" key={asset.id}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(asset.id)}
+                  onChange={() => setSelected(current => current.includes(asset.id)
+                    ? current.filter(id => id !== asset.id)
+                    : [...current, asset.id])}
+                />
+                <span>{asset.name} <small>({asset.id})</small></span>
+              </label>
+            ))}
+          </div>
+        </div>
         <label>
           Portfolio currency
           <select value={currency} onChange={event => setCurrency(event.target.value)}>
@@ -116,11 +132,15 @@ export default function RegimeAnalysis() {
             <option value="INR">Convert USD assets to INR</option>
           </select>
         </label>
-        <button disabled={busy || selected.length === 0} onClick={loadHistoricalReturns}>Load synchronized returns</button>
+        <div className="actions regime-actions">
+          <button disabled={busy || selected.length === 0} onClick={loadHistoricalReturns}>Load synchronized returns</button>
+          <span className="muted">NIFTY50 is preselected. Choose additional assets if needed.</span>
+        </div>
         {marketSummary && <div className="data-row"><b>Loaded sample</b><span>{marketSummary.observations} observations · {marketSummary.start} to {marketSummary.end}</span></div>}
       </Panel>
       <Panel title="Historical return matrix" subtitle="The loaded matrix can be inspected or edited before fitting">
         <textarea value={raw} onChange={event => setRaw(event.target.value)} placeholder={'0.0012,-0.0021,0.0008\n0.0004,0.0011,-0.0005'} />
+        {!raw.trim() && <p className="muted regime-help">Load synchronized market returns above to enable HMM, GARCH and copula fitting.</p>}
         <div className="actions">
           <button disabled={busy || !raw.trim()} onClick={() => execute(() => fitRegime(rows()), setResult)}>Fit three-state HMM</button>
           <button className="secondary" disabled={busy || !raw.trim()} onClick={() => execute(() => inferRegime(rows()), setInference)}>Filtered regime inference</button>
@@ -150,7 +170,7 @@ export default function RegimeAnalysis() {
         <p className="muted">Feature order: spot, strike, option volatility, risk-free rate, maturity years, portfolio drift, portfolio volatility, capital.</p>
         <label>Lower bounds<input value={lowerBounds} onChange={event => setLowerBounds(event.target.value)} placeholder="Eight comma-separated lower bounds" /></label>
         <label>Upper bounds<input value={upperBounds} onChange={event => setUpperBounds(event.target.value)} placeholder="Eight comma-separated upper bounds" /></label>
-        <div className="form-grid">
+        <div className="form-grid regime-form-grid">
           <label>Training samples<input type="number" min="500" max="25000" value={sampleCount} onChange={event => setSampleCount(event.target.value)} /></label>
           <label>
             Option type
