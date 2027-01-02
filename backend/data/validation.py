@@ -29,7 +29,13 @@ def validate_market_data(frame: pd.DataFrame) -> dict:
             if repeated.any():
                 warnings.append(f"repeated_close_observations:{int(repeated.sum())}")
     if all(c in frame for c in ["High", "Low", "Close"]):
-        bad = (frame["High"] < frame["Low"]) | (frame["High"] < frame["Close"]) | (frame["Low"] > frame["Close"])
+        bad = (
+            (frame["High"] < frame["Low"])
+            | (frame["High"] < frame["Close"])
+            | (frame["Low"] > frame["Close"])
+        )
+        if "Open" in frame:
+            bad = bad | (frame["Open"] < frame["Low"]) | (frame["Open"] > frame["High"])
         if bad.fillna(False).any():
             issues.append("invalid_ohlc_relationship")
     return {
